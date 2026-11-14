@@ -98,7 +98,7 @@ export function minWindowSize(area: Size): Size {
 export function clampSize(size: Size, area: Size): Size {
     const min = minWindowSize(area)
     return {
-        width: clamp(Math.round(size.width), min.width, area.width),
-        height: clamp(Math.round(size.height), min.height, area.height),
+        width: clamp(Math.round(size.width), Math.floor(min.width), Math.floor(area.width)),
+        height: clamp(Math.round(size.height), Math.floor(min.height), Math.floor(area.height)),
     }
 }

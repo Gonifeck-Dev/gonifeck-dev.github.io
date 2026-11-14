@@ -9,6 +9,9 @@ export const MOBILE_QUERY = "(max-width: 767px), (max-height: 500px) and (pointe
 /** Orientación apaisada. Solo tiene sentido dentro de móvil: nunca se usa sola. */
 export const LANDSCAPE_QUERY = "(orientation: landscape)"
 
+/** Puntero principal preciso (ratón, lápiz de portátil). Sin él (tablet táctil) se desactiva redimensionar: los bordes de 6 px no se pueden agarrar con el dedo. */
+export const FINE_POINTER_QUERY = "(pointer: fine)"
+
 function subscribeTo(query: string) {
     return (onChange: () => void) => {
         const mediaQuery = window.matchMedia(query)
@@ -19,6 +22,7 @@ function subscribeTo(query: string) {
 
 const subscribeMobile = subscribeTo(MOBILE_QUERY)
 const subscribeLandscape = subscribeTo(LANDSCAPE_QUERY)
+const subscribeFinePointer = subscribeTo(FINE_POINTER_QUERY)
 
 function getMobileSnapshot() {
     return window.matchMedia(MOBILE_QUERY).matches
@@ -26,6 +30,10 @@ function getMobileSnapshot() {
 
 function getLandscapeSnapshot() {
     return window.matchMedia(LANDSCAPE_QUERY).matches
+}
+
+function getFinePointerSnapshot() {
+    return window.matchMedia(FINE_POINTER_QUERY).matches
 }
 
 /**
@@ -46,4 +54,13 @@ export function useStartMaximized(): boolean {
     const isMobile = useIsMobile()
     const isLandscape = useSyncExternalStore(subscribeLandscape, getLandscapeSnapshot, () => false)
     return isMobile && isLandscape
+}
+
+/**
+ * Dice si se puede redimensionar ventanas: el puntero principal es preciso.
+ *
+ * @returns `true` si se cumple {@link FINE_POINTER_QUERY}.
+ */
+export function useCanResize(): boolean {
+    return useSyncExternalStore(subscribeFinePointer, getFinePointerSnapshot, () => true)
 }

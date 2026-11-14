@@ -9,7 +9,7 @@ import AppWindow from "@/components/app-window/app-window.tsx"
 import type {AppData} from "@/features/desktop/types/app.ts"
 import {useWindows} from "@/features/desktop/hooks/use-windows.ts"
 import {useWindowPlacement} from "@/features/desktop/hooks/use-window-placement.ts"
-import {useIsMobile, useStartMaximized} from "@/features/desktop/hooks/use-is-mobile.ts"
+import {useCanResize, useIsMobile, useStartMaximized} from "@/features/desktop/hooks/use-is-mobile.ts"
 import {minWindowSize} from "@/features/desktop/utils/position.ts"
 
 /** Ms que dura la pantalla apagada al reiniciar. */
@@ -48,6 +48,7 @@ type DesktopProps = {
  */
 function Desktop({apps}: DesktopProps) {
     const isMobile = useIsMobile()
+    const canResize = useCanResize()
     const [wasMobile, setWasMobile] = useState(isMobile)
     if (isMobile && !wasMobile) setWasMobile(true)
     const startMaximized = useStartMaximized()
@@ -191,7 +192,7 @@ function Desktop({apps}: DesktopProps) {
                                      resizeStop(id, {width: element.offsetWidth, height: element.offsetHeight}, resizedPosition)}
                                  dragHandleClassName="window-title-bar"
                                  cancel=".window-controls"
-                                 enableResizing={maximized ? false : RESIZE_ENABLED}
+                                 enableResizing={maximized || !canResize ? false : RESIZE_ENABLED}
                                  resizeHandleStyles={RESIZE_HANDLE_STYLES}
                                  resizeHandleComponent={RESIZE_HANDLE_COMPONENT}
                                  style={{
