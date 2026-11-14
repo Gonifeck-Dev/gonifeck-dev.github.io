@@ -22,6 +22,9 @@ function AboutMe() {
                         href="/main_fullstack_es.pdf" download/>
                 <Button variant="normal" label="Ver Proyectos"
                         href="https://github.com/Gonifeck-Dev" newTab/>
+                <Button variant="normal" label="LinkedIn"
+                        ariaLabel="LinkedIn (se abre en una pestaña nueva)"
+                        href="https://www.linkedin.com/in/gonzalofclopez/" newTab/>
                 <Button variant="normal" label="Contacto"
                         href="mailto:gonzalo.fclopez@gmail.com"/>
             </div>
