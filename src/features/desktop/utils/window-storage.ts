@@ -1,4 +1,6 @@
-import type {WindowPosition, WindowState} from "@/features/desktop/types/window.ts"
+import type {Size, WindowPosition, WindowState} from "@/features/desktop/types/window.ts"
+import {clamp} from "@/features/desktop/utils/clamp.ts"
+import {WINDOW_MIN_HEIGHT, WINDOW_MIN_WIDTH} from "@/features/desktop/utils/position.ts"
 
 /** Clave de localStorage. Si cambia la forma de lo guardado, sube la versión. */
 export const DESKTOP_STORAGE_KEY = "gonifeck:desktop:v1"
@@ -29,6 +31,21 @@ function parsePosition(value: unknown): WindowPosition | null {
     return {x: Math.round(x), y: Math.round(y)}
 }
 
+/** Tope de lo leído de localStorage: un valor absurdo no debe fabricar ventanas gigantes (el CSS ya las limita al área). */
+const MAX_SAVED_SIZE = 10000
+
+/** Tamaño guardado válido, o null (tamaño automático) si falta, es de forma mala o no es número. Se ajusta a [mínimo, tope]. */
+function parseSize(value: unknown): Size | null {
+    if (!isRecord(value)) return null
+    const {width, height} = value
+    if (typeof width !== "number" || typeof height !== "number") return null
+    if (!Number.isFinite(width) || !Number.isFinite(height)) return null
+    return {
+        width: clamp(Math.round(width), WINDOW_MIN_WIDTH, MAX_SAVED_SIZE),
+        height: clamp(Math.round(height), WINDOW_MIN_HEIGHT, MAX_SAVED_SIZE),
+    }
+}
+
 /**
  * Convierte el texto guardado en un escritorio válido.
  * Descarta ventanas con forma mala, de apps que ya no existen o repetidas;
@@ -57,7 +74,7 @@ export function parseDesktop(raw: string | null, appIds: string[]): SavedDesktop
         if (typeof z !== "number" || !Number.isFinite(z)) continue
         if (typeof minimized !== "boolean" || typeof maximized !== "boolean") continue
         seenIds.add(id)
-        valid.push({id, z, minimized, maximized, position: parsePosition(entry.position)})
+        valid.push({id, z, minimized, maximized, position: parsePosition(entry.position), size: parseSize(entry.size)})
     }
     if (data.windows.length > 0 && valid.length === 0) return null
 

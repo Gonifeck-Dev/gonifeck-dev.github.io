@@ -2,11 +2,12 @@ import {useEffect, useLayoutEffect, useRef, useState, type PointerEvent as React
 import {flushSync} from "react-dom"
 import {clamp} from "@/features/desktop/utils/clamp.ts"
 import type {Size, WindowPosition, WindowState} from "@/features/desktop/types/window.ts"
-import {clampPosition, WINDOW_MIN_VISIBLE, RESTORE_DRAG_THRESHOLD, nextPosition, windowLimits} from "@/features/desktop/utils/position.ts"
+import {clampPosition, clampSize, WINDOW_MIN_VISIBLE, RESTORE_DRAG_THRESHOLD, nextPosition, windowLimits} from "@/features/desktop/utils/position.ts"
 import {measureArea, measureMinVisibleLeft, measureSize} from "@/features/desktop/utils/measure.ts"
 
 type WindowActions = {
     setPosition: (id: string, position: WindowPosition) => void
+    setGeometry: (id: string, size: Size, position: WindowPosition) => void
     placeNew: (calculatePosition: (id: string, previousPosition: WindowPosition | null) => WindowPosition | null) => void
     keepInside: (calculatePosition: (id: string, position: WindowPosition) => WindowPosition) => void
     restore: (id: string) => void
@@ -18,12 +19,13 @@ type WindowActions = {
  * Las reglas de posición están en utils/position.ts.
  *
  * @param windows - Ventanas abiertas (de useWindows).
- * @param actions - `setPosition`, `placeNew`, `keepInside` y `restore` de useWindows.
+ * @param actions - `setPosition`, `setGeometry`, `placeNew`, `keepInside` y `restore` de useWindows.
  * @param isMobile - Si es `true`, no ubica ventanas: en móvil ocupan el área y quedan sin posición hasta pasar a escritorio.
  * @returns Refs para conectar en Desktop (capa, barra de tareas, cada ventana y su marco),
- *   el área disponible (`area`) y los manejadores del arrastre (`startDrag`, `drag`, `startRestoreDrag`).
+ *   el área disponible (`area`) y los manejadores del arrastre (`startDrag`, `drag`, `startRestoreDrag`)
+ *   y del redimensionado (`startResize`, `resizeStop`).
  */
-export function useWindowPlacement(windows: WindowState[], {setPosition, placeNew, keepInside, restore}: WindowActions, isMobile: boolean) {
+export function useWindowPlacement(windows: WindowState[], {setPosition, setGeometry, placeNew, keepInside, restore}: WindowActions, isMobile: boolean) {
     const layerRef = useRef<HTMLDivElement>(null)
     const taskBarRef = useRef<HTMLDivElement>(null)
     const windowRefs = useRef(new Map<string, HTMLDivElement>())
@@ -133,6 +135,25 @@ export function useWindowPlacement(windows: WindowState[], {setPosition, placeNe
         setPosition(id, clampPosition(position, getSize(id), getArea(), getMinVisibleLeft(id)))
     }
 
+    /** Antes de redimensionar: el marco invisible pasa a ser el área entera, para que el borde de la ventana no salga de ella. */
+    function startResize(id: string) {
+        const boundsBox = boundsRefs.current.get(id)
+        if (!boundsBox) return
+        const {width, height} = getArea()
+        boundsBox.style.left = "0px"
+        boundsBox.style.top = "0px"
+        boundsBox.style.width = `${width}px`
+        boundsBox.style.height = `${height}px`
+    }
+
+    /** Al soltar: guarda tamaño y posición una sola vez, ajustados al mínimo y al área. */
+    function resizeStop(id: string, size: Size, position: WindowPosition) {
+        const currentArea = getArea()
+        const fittedSize = clampSize(size, currentArea)
+        const roundedPosition = {x: Math.round(position.x), y: Math.round(position.y)}
+        setGeometry(id, fittedSize, clampPosition(roundedPosition, fittedSize, currentArea, getMinVisibleLeft(id)))
+    }
+
     /**
      * Arrastrar la barra de título de una ventana maximizada la restaura y la lleva con el puntero.
      * Hasta que el puntero se mueve RESTORE_DRAG_THRESHOLD px no pasa nada, para no romper clic ni doble clic.
@@ -190,5 +211,5 @@ export function useWindowPlacement(windows: WindowState[], {setPosition, placeNe
         stopRestoreDragRef.current = stop
     }
 
-    return {layerRef, taskBarRef, windowRef, boundsRef, area, startDrag, drag, startRestoreDrag}
+    return {layerRef, taskBarRef, windowRef, boundsRef, area, startDrag, drag, startResize, resizeStop, startRestoreDrag}
 }

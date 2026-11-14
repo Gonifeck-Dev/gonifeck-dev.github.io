@@ -47,6 +47,20 @@
         height: 100%;
     }
 
+    /* Ventana con tamaño fijado al redimensionar: llena la caja de react-rnd */
+    .desktop-window-sized {
+        height: 100%;
+    }
+
+    .desktop-window-sized .window {
+        width: 100%;
+        height: 100%;
+    }
+
+    .desktop-window-sized .window-content {
+        flex: 1;
+    }
+
     .desktop-icons {
         position: absolute;
         inset: 0;

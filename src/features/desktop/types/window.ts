@@ -14,4 +14,6 @@ export type WindowState = {
     maximized: boolean
     /** Esquina superior izquierda; null hasta que se mide y se ubica. */
     position: WindowPosition | null
+    /** Ancho y alto fijados al redimensionar; null = tamaño automático (640 de ancho, alto por contenido). */
+    size: Size | null
 }

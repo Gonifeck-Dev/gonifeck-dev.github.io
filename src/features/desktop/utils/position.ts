@@ -10,6 +10,9 @@ export const WINDOW_MIN_VISIBLE = 80
 export const NEW_WINDOW_DISPLACEMENT = 24
 /** Píxeles que debe moverse el puntero sobre la barra de una ventana maximizada para que se restaure. */
 export const RESTORE_DRAG_THRESHOLD = 4
+/** Tamaño mínimo de una ventana al redimensionar, en px. */
+export const WINDOW_MIN_WIDTH = 280
+export const WINDOW_MIN_HEIGHT = 180
 
 /**
  * Límites de la esquina superior izquierda de una ventana, en px.
@@ -70,4 +73,32 @@ export function nextPosition(previousPosition: WindowPosition | null, size: Size
     const positionY = Math.min(preferredY, Math.max(0, area.height - size.height))
 
     return clampPosition({x: Math.round(positionX), y: Math.round(positionY)}, size, area, minVisibleLeft)
+}
+
+/**
+ * Tamaño mínimo efectivo: el mínimo fijo, pero nunca mayor que el área.
+ *
+ * @param area - Tamaño del escritorio.
+ * @returns Ancho y alto mínimos en px.
+ */
+export function minWindowSize(area: Size): Size {
+    return {
+        width: Math.min(WINDOW_MIN_WIDTH, area.width),
+        height: Math.min(WINDOW_MIN_HEIGHT, area.height),
+    }
+}
+
+/**
+ * Ajusta un tamaño a [mínimo, área].
+ *
+ * @param size - Tamaño pedido.
+ * @param area - Tamaño del escritorio.
+ * @returns El tamaño redondeado y dentro de los límites.
+ */
+export function clampSize(size: Size, area: Size): Size {
+    const min = minWindowSize(area)
+    return {
+        width: clamp(Math.round(size.width), min.width, area.width),
+        height: clamp(Math.round(size.height), min.height, area.height),
+    }
 }

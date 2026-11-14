@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useState} from "react"
 import type {AppData} from "@/features/desktop/types/app.ts"
-import type {WindowPosition, WindowState} from "@/features/desktop/types/window.ts"
+import type {Size, WindowPosition, WindowState} from "@/features/desktop/types/window.ts"
 import {clearDesktop, loadDesktop, saveDesktop} from "@/features/desktop/utils/window-storage.ts"
 
 /** Z que debe tener una ventana nueva para quedar encima de todas. */
@@ -23,7 +23,7 @@ const SAVE_DELAY_MS = 400
 function initialWindows(apps: AppData[], startMaximized: boolean): WindowState[] {
     return apps
         .filter(app => app.openAtStart)
-        .map((app, index) => ({id: app.id, z: index + 1, minimized: false, maximized: startMaximized, position: null}))
+        .map((app, index) => ({id: app.id, z: index + 1, minimized: false, maximized: startMaximized, position: null, size: null}))
 }
 
 /** Ventana activa del estado inicial: la última app con `openAtStart` (la de mayor z). */
@@ -79,7 +79,7 @@ export function useWindows(apps: AppData[], startMaximized = false, persist = fa
     function open(id: string) {
         setWindows(previousWindows => {
             if (previousWindows.some(windowState => windowState.id === id)) return bringToFront(previousWindows, id)
-            return [...previousWindows, {id, z: nextZ(previousWindows), minimized: false, maximized: startMaximized, position: null}]
+            return [...previousWindows, {id, z: nextZ(previousWindows), minimized: false, maximized: startMaximized, position: null, size: null}]
         })
         setActiveId(id)
     }
@@ -128,6 +128,13 @@ export function useWindows(apps: AppData[], startMaximized = false, persist = fa
         ))
     }
 
+    /** Fija tamaño y posición de la ventana `id` a la vez (al terminar de redimensionar, la esquina puede moverse). */
+    function setGeometry(id: string, size: Size, position: WindowPosition) {
+        setWindows(previousWindows => previousWindows.map(windowState =>
+            windowState.id === id ? {...windowState, size, position} : windowState
+        ))
+    }
+
     /**
      * Ubica las ventanas que aún no tienen posición, en orden de apertura.
      * Cada una recibe la posición de la anterior, para salir en cascada. Las ocultas (sin tamaño medible) se dejan sin posición hasta que se muestren.
@@ -172,5 +179,5 @@ export function useWindows(apps: AppData[], startMaximized = false, persist = fa
         })
     }, [])
 
-    return {windows, activeId, activate, open, deactivate, minimize, toggleMaximize, restore, close, setPosition, placeNew, keepInside, reset}
+    return {windows, activeId, activate, open, deactivate, minimize, toggleMaximize, restore, close, setPosition, setGeometry, placeNew, keepInside, reset}
 }
