@@ -15,6 +15,8 @@ export type AppData = {
     field?: boolean
     /** Se abre al cargar la página. La primera con este valor queda activa. */
     openAtStart?: boolean
+    /** Ruta de la imagen del ícono (32 px). Sin ella, el escritorio dibuja un respaldo con la inicial del título. */
+    icon?: string
     /** Contenido de la ventana. */
     content: ReactNode
 }

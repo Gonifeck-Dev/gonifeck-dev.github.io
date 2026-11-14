@@ -2,6 +2,14 @@ import {useCallback, useState} from "react"
 import type {AppData} from "@/features/desktop/types/app.ts"
 import type {WindowPosition, WindowState} from "@/features/desktop/types/window.ts"
 
+/** Sube la ventana `id` al frente y la saca de minimizada. No toca `maximized`. */
+function bringToFront(windows: WindowState[], id: string): WindowState[] {
+    const highestZ = Math.max(0, ...windows.map(windowState => windowState.z))
+    return windows.map(windowState =>
+        windowState.id === id ? {...windowState, z: highestZ + 1, minimized: false} : windowState
+    )
+}
+
 /**
  * Estado de las ventanas abiertas y de cuál está activa. No mide el DOM: las posiciones
  * llegan calculadas desde useWindowPlacement.
@@ -21,12 +29,19 @@ export function useWindows(apps: AppData[]) {
 
     /** Trae la ventana al frente, la restaura si estaba minimizada y la marca activa. */
     function activate(id: string) {
+        setWindows(previousWindows => bringToFront(previousWindows, id))
+        setActiveId(id)
+    }
+
+    /**
+     * Abre la app `id`: si no tiene ventana, la crea al frente (sin posición; useWindowPlacement la ubica en cascada).
+     * Si ya está abierta, la trae al frente y la restaura si estaba minimizada. Una ventana maximizada sigue maximizada.
+     */
+    function open(id: string) {
         setWindows(previousWindows => {
-            // El 0 evita -Infinity cuando no hay ventanas
+            if (previousWindows.some(windowState => windowState.id === id)) return bringToFront(previousWindows, id)
             const highestZ = Math.max(0, ...previousWindows.map(windowState => windowState.z))
-            return previousWindows.map(windowState =>
-                windowState.id === id ? {...windowState, z: highestZ + 1, minimized: false} : windowState
-            )
+            return [...previousWindows, {id, z: highestZ + 1, minimized: false, maximized: false, position: null}]
         })
         setActiveId(id)
     }
@@ -110,5 +125,5 @@ export function useWindows(apps: AppData[]) {
         })
     }, [])
 
-    return {windows, activeId, activate, deactivate, minimize, toggleMaximize, restore, close, setPosition, placeNew, keepInside}
+    return {windows, activeId, activate, open, deactivate, minimize, toggleMaximize, restore, close, setPosition, placeNew, keepInside}
 }

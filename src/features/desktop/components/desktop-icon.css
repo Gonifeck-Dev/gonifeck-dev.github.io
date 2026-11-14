@@ -1,0 +1,70 @@
+@layer components {
+    .desktop-icon {
+        width: 76px;
+        padding: 4px 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        background: none;
+        border: none;
+        font: inherit;
+        font-size: 13px;
+        line-height: 1.2;
+        color: var(--desktop-text);
+        cursor: default;
+        outline: none;
+        pointer-events: auto;
+    }
+
+    .desktop-icon-image {
+        width: 32px;
+        height: 32px;
+        image-rendering: pixelated;
+        transition: transform 80ms;
+    }
+
+    .desktop-icon:hover .desktop-icon-image {
+        transform: translateY(-2px);
+    }
+
+    .desktop-icon-fallback {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--chrome-face);
+        color: var(--text);
+        box-shadow: var(--bevel-raised);
+        font-size: 18px;
+        font-weight: 700;
+    }
+
+    /* Dos clases: le gana al resplandor de .monitor :is(span) y conserva la sombra que da contraste en temas claros */
+    .desktop-icon .desktop-icon-label {
+        max-width: 100%;
+        padding: 1px 3px;
+        border: 1px dotted transparent;
+        text-align: center;
+        overflow-wrap: anywhere;
+        text-shadow: 1px 1px 0 var(--chrome-dark-shadow);
+    }
+
+    .desktop-icon-selected .desktop-icon-label {
+        background: var(--selection-bg);
+        color: var(--text-inverted);
+        text-shadow: none;
+    }
+
+    .desktop-icon:focus-visible .desktop-icon-label {
+        border-color: var(--text-inverted);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .desktop-icon-image {
+            transition: none;
+        }
+        .desktop-icon:hover .desktop-icon-image {
+            transform: none;
+        }
+    }
+}

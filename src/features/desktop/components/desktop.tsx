@@ -1,8 +1,9 @@
-import {Fragment, type PointerEvent} from "react"
+import {Fragment, useState, type PointerEvent} from "react"
 import {Rnd} from "react-rnd"
 import "./desktop.css"
 import LightBeam from "@/features/desktop/components/light-beam.tsx"
 import TaskBar from "@/features/desktop/components/task-bar.tsx"
+import DesktopIcon from "@/features/desktop/components/desktop-icon.tsx"
 import Button from "@/components/button/button.tsx"
 import AppWindow from "@/components/app-window/app-window.tsx"
 import type {AppData} from "@/features/desktop/types/app.ts"
@@ -23,6 +24,7 @@ function Desktop({apps}: DesktopProps) {
         windows,
         activeId,
         activate,
+        open,
         deactivate,
         minimize,
         toggleMaximize,
@@ -34,13 +36,21 @@ function Desktop({apps}: DesktopProps) {
     } = useWindows(apps)
     const {layerRef, taskBarRef, windowRef, boundsRef, area, startDrag, drag, startRestoreDrag} =
         useWindowPlacement(windows, {setPosition, placeNew, keepInside, restore})
+    const [selectedIconId, setSelectedIconId] = useState<string | null>(null)
+
+    function selectIcon(id: string) {
+        setSelectedIconId(id)
+        deactivate()
+    }
 
     function getApp(appId: string) {
         return apps.find(app => app.id === appId)
     }
 
     function handleBackgroundPointerDown(event: PointerEvent) {
-        if (event.target === event.currentTarget) deactivate()
+        if (event.target !== event.currentTarget) return
+        deactivate()
+        setSelectedIconId(null)
     }
 
     return (
@@ -48,6 +58,16 @@ function Desktop({apps}: DesktopProps) {
             <div className="desktop-wall" aria-hidden="true"/>
             <LightBeam/>
             <div className="desktop-windows" onPointerDown={handleBackgroundPointerDown} ref={layerRef}>
+                <ul className="desktop-icons">
+                    {apps.map(app => (
+                        <li key={app.id}>
+                            <DesktopIcon label={app.title} icon={app.icon}
+                                         selected={app.id === selectedIconId}
+                                         onSelect={() => selectIcon(app.id)}
+                                         onOpen={() => open(app.id)}/>
+                        </li>
+                    ))}
+                </ul>
                 {windows.map(({id, position, z, minimized, maximized}) => {
                     const app = getApp(id)
                     if (!app) return null
@@ -75,6 +95,7 @@ function Desktop({apps}: DesktopProps) {
                                      onPointerDown={event => {
                                          event.stopPropagation()
                                          activate(id)
+                                         setSelectedIconId(null)
                                          if (maximized) startRestoreDrag(id, event)
                                      }}>
                                     <AppWindow title={app.title} menus={app.menus} status={app.status} field={app.field}
