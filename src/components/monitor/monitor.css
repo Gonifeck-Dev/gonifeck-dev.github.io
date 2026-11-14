@@ -65,4 +65,9 @@
             animation: none;
         }
     }
+
+    :root[data-mobile] .monitor-crt,
+    :root[data-mobile] .monitor-frame {
+        display: none;
+    }
 }

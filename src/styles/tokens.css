@@ -6,3 +6,12 @@
     --crt-radius: 16px;
     --desktop-inset: var(--crt-frame);
 }
+
+:root[data-mobile] {
+    --crt-frame: 0px;
+    --crt-radius: 0px;
+    --touch-target: 44px;
+    --window-gap-x: clamp(8px, 3vw, 16px);
+    --window-gap-y: clamp(6px, 2.5dvh, 16px);
+    --taskbar-height: calc(var(--touch-target) + 6px + env(safe-area-inset-bottom, 0px));
+}
