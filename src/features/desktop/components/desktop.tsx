@@ -44,7 +44,7 @@ function Desktop({apps}: DesktopProps) {
         reset
     } = useWindows(apps, startMaximized, !wasMobile)
     const {layerRef, taskBarRef, windowRef, boundsRef, area, startDrag, drag, startRestoreDrag} =
-        useWindowPlacement(windows, {setPosition, placeNew, keepInside, restore})
+        useWindowPlacement(windows, {setPosition, placeNew, keepInside, restore}, isMobile)
     const [selectedIconId, setSelectedIconId] = useState<string | null>(null)
     const [restarting, setRestarting] = useState(false)
     const restartTimerRef = useRef<number | undefined>(undefined)
@@ -99,6 +99,7 @@ function Desktop({apps}: DesktopProps) {
     const areaStyle = area.width > 0
         ? {"--area-width": `${area.width}px`, "--area-height": `${area.height}px`} as CSSProperties
         : undefined
+    const currentId = isMobile ? (visibleId ?? null) : activeId
 
     return (
         <div className="desktop" data-restarting={restarting || undefined}>
@@ -122,6 +123,7 @@ function Desktop({apps}: DesktopProps) {
                 {windows.map(({id, position, z, minimized, maximized}) => {
                     const app = getApp(id)
                     if (!app) return null
+                    const hidden = minimized || (maximized ? area.width === 0 : !position)
                     const windowNode = (
                         <div ref={windowRef(id)}
                              className={maximized ? "desktop-window-maximized" : undefined}
@@ -157,7 +159,7 @@ function Desktop({apps}: DesktopProps) {
                                  enableResizing={false}
                                  style={{
                                      zIndex: z,
-                                     visibility: !position || minimized ? "hidden" : undefined,
+                                     visibility: hidden ? "hidden" : undefined,
                                      pointerEvents: minimized ? "none" : undefined,
                                  }}>
                                 {windowNode}
@@ -170,8 +172,8 @@ function Desktop({apps}: DesktopProps) {
                 {windows.map(({id}) => (
                     <Button key={id} variant="normal"
                             label={getApp(id)?.title}
-                            pressed={id === activeId}
-                            action={() => id === activeId ? minimize(id) : activate(id)}/>
+                            pressed={id === currentId}
+                            action={() => id === currentId ? minimize(id) : activate(id)}/>
                 ))}
             </TaskBar>
         </div>

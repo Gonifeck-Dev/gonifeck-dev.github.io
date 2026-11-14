@@ -4,6 +4,7 @@
         inset: var(--desktop-inset);
         border-radius: var(--crt-radius);
         overflow: hidden;
+        overflow: clip;
         --desktop-icons-bottom: 40px;
         transition: opacity 150ms steps(3, end);
     }

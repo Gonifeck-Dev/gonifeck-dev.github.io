@@ -19,10 +19,11 @@ type WindowActions = {
  *
  * @param windows - Ventanas abiertas (de useWindows).
  * @param actions - `setPosition`, `placeNew`, `keepInside` y `restore` de useWindows.
+ * @param isMobile - Si es `true`, no ubica ventanas: en móvil ocupan el área y quedan sin posición hasta pasar a escritorio.
  * @returns Refs para conectar en Desktop (capa, barra de tareas, cada ventana y su marco),
  *   el área disponible (`area`) y los manejadores del arrastre (`startDrag`, `drag`, `startRestoreDrag`).
  */
-export function useWindowPlacement(windows: WindowState[], {setPosition, placeNew, keepInside, restore}: WindowActions) {
+export function useWindowPlacement(windows: WindowState[], {setPosition, placeNew, keepInside, restore}: WindowActions, isMobile: boolean) {
     const layerRef = useRef<HTMLDivElement>(null)
     const taskBarRef = useRef<HTMLDivElement>(null)
     const windowRefs = useRef(new Map<string, HTMLDivElement>())
@@ -67,17 +68,19 @@ export function useWindowPlacement(windows: WindowState[], {setPosition, placeNe
         }
     }
 
-    // Ubica las ventanas nuevas después de dibujarlas (recién ahí se conoce su tamaño)
-    // y antes de que el navegador pinte, para que no se vean saltar
+    // Ubica las ventanas nuevas después de dibujarlas (recién ahí se conoce su tamaño) y antes de que el navegador pinte. Las maximizadas sin posición esperan a que se restauren o a que se pase a escritorio
     useLayoutEffect(() => {
-        const allWindowsPlaced = windows.every(windowState => windowState.position !== null)
+        if (isMobile) return
+        const allWindowsPlaced = windows.every(windowState => windowState.position !== null || windowState.maximized)
         if (allWindowsPlaced) return
-        const area = getArea()
+        const maximizedIds = new Set(windows.filter(windowState => windowState.maximized).map(windowState => windowState.id))
+        const currentArea = getArea()
         placeNew((id, previousPosition) => {
+            if (maximizedIds.has(id)) return null
             const size = getSize(id)
-            return isHidden(size) ? null : nextPosition(previousPosition, size, area, getMinVisibleLeft(id))
+            return isHidden(size) ? null : nextPosition(previousPosition, size, currentArea, getMinVisibleLeft(id))
         })
-    }, [windows, placeNew])
+    }, [windows, placeNew, isMobile, area])
 
     const maximizedKey = windows.filter(windowState => windowState.maximized).map(windowState => windowState.id).join(",")
     const previousMaximizedRef = useRef<Set<string>>(new Set())

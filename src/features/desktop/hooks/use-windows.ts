@@ -26,9 +26,10 @@ function initialWindows(apps: AppData[], startMaximized: boolean): WindowState[]
         .map((app, index) => ({id: app.id, z: index + 1, minimized: false, maximized: startMaximized, position: null}))
 }
 
-/** Ventana activa del estado inicial: la primera app con `openAtStart`. */
+/** Ventana activa del estado inicial: la última app con `openAtStart` (la de mayor z). */
 function initialActiveId(apps: AppData[]): string | null {
-    return apps.find(app => app.openAtStart)?.id ?? null
+    const openAtStart = apps.filter(app => app.openAtStart)
+    return openAtStart[openAtStart.length - 1]?.id ?? null
 }
 
 /**

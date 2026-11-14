@@ -10,6 +10,7 @@
 :root[data-mobile] {
     --crt-frame: 0px;
     --crt-radius: 0px;
+    --desktop-inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
     --touch-target: 44px;
     --window-gap-x: clamp(8px, 3vw, 16px);
     --window-gap-y: clamp(6px, 2.5dvh, 16px);
