@@ -5,6 +5,18 @@
         border-radius: var(--crt-radius);
         overflow: hidden;
         --desktop-icons-bottom: 40px;
+        transition: opacity 150ms steps(3, end);
+    }
+
+    .desktop[data-restarting] {
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .desktop {
+            transition: none;
+        }
     }
 
     .desktop-wall {

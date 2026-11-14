@@ -64,6 +64,7 @@ export const WithStartMenu: Story = {
             {id: "notes", title: "Bloc de notas", content: null},
         ],
         onOpenApp: fn(),
+        onRestart: fn(),
     },
     play: async ({canvasElement}) => {
         await userEvent.click(within(canvasElement).getByRole("button", {name: "Inicio"}))

@@ -9,16 +9,18 @@ type StartMenuProps = {
     apps: AppData[]
     /** Se eligió una app. */
     onSelect: (id: string) => void
+    /** Se eligió Reiniciar. Sin esta función no se muestra la entrada. */
+    onRestart?: () => void
     /** Escape o Tab: cerrar el menú. */
     onClose: () => void
 }
 
 /**
- * Menú Inicio: franja de marca y una entrada por app. Se monta solo cuando está abierto.
+ * Menú Inicio: franja de marca y una entrada por app. Con `onRestart`, al pie y tras un separador, la entrada Reiniciar. Se monta solo cuando está abierto.
  * Al montarse enfoca la primera entrada; flechas, Inicio y Fin mueven el foco; Escape y Tab cierran.
  * Quien lo usa lo posiciona (lo hace `.taskbar-start`) y decide cuándo desmontarlo.
  */
-function StartMenu({id, apps, onSelect, onClose}: StartMenuProps) {
+function StartMenu({id, apps, onSelect, onRestart, onClose}: StartMenuProps) {
     const menuRef = useRef<HTMLElement>(null)
 
     useEffect(() => {
@@ -64,6 +66,17 @@ function StartMenu({id, apps, onSelect, onClose}: StartMenuProps) {
                         </button>
                     </li>
                 ))}
+                {onRestart && (
+                    <>
+                        <li className="start-menu-separator" role="presentation" aria-hidden="true"/>
+                        <li>
+                            <button type="button" className="start-menu-item" onClick={onRestart}>
+                                <span className="start-menu-icon start-menu-icon-fallback" aria-hidden="true">R</span>
+                                <span className="start-menu-label">Reiniciar</span>
+                            </button>
+                        </li>
+                    </>
+                )}
             </ul>
         </nav>
     )

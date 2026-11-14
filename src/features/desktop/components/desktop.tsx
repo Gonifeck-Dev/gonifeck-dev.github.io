@@ -1,4 +1,4 @@
-import {Fragment, useState, type CSSProperties, type PointerEvent} from "react"
+import {Fragment, useEffect, useRef, useState, type CSSProperties, type PointerEvent} from "react"
 import {Rnd} from "react-rnd"
 import "./desktop.css"
 import LightBeam from "@/features/desktop/components/light-beam.tsx"
@@ -11,6 +11,9 @@ import {useWindows} from "@/features/desktop/hooks/use-windows.ts"
 import {useWindowPlacement} from "@/features/desktop/hooks/use-window-placement.ts"
 import {useIsMobile, useStartMaximized} from "@/features/desktop/hooks/use-is-mobile.ts"
 
+/** Ms que dura la pantalla apagada al reiniciar. */
+const RESTART_DELAY_MS = 400
+
 type DesktopProps = {
     /** Apps que el escritorio puede mostrar como ventanas. */
     apps: AppData[]
@@ -18,7 +21,7 @@ type DesktopProps = {
 
 /**
  * Escritorio: fondo, ventanas arrastrables y barra de tareas.
- * El estado vive en useWindows y la medición del DOM en useWindowPlacement. Si la sesión pasó por móvil, no guarda hasta recargar.
+ * El estado vive en useWindows y la medición del DOM en useWindowPlacement. Si la sesión pasó por móvil, no guarda hasta recargar. Reiniciar (menú Inicio) borra lo guardado y vuelve al estado inicial.
  */
 function Desktop({apps}: DesktopProps) {
     const isMobile = useIsMobile()
@@ -37,11 +40,30 @@ function Desktop({apps}: DesktopProps) {
         close,
         setPosition,
         placeNew,
-        keepInside
+        keepInside,
+        reset
     } = useWindows(apps, startMaximized, !wasMobile)
     const {layerRef, taskBarRef, windowRef, boundsRef, area, startDrag, drag, startRestoreDrag} =
         useWindowPlacement(windows, {setPosition, placeNew, keepInside, restore})
     const [selectedIconId, setSelectedIconId] = useState<string | null>(null)
+    const [restarting, setRestarting] = useState(false)
+    const restartTimerRef = useRef<number | undefined>(undefined)
+
+    useEffect(() => () => window.clearTimeout(restartTimerRef.current), [])
+
+    function restart() {
+        if (restarting) return
+        setSelectedIconId(null)
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            reset()
+            return
+        }
+        setRestarting(true)
+        restartTimerRef.current = window.setTimeout(() => {
+            reset()
+            setRestarting(false)
+        }, RESTART_DELAY_MS)
+    }
     // En móvil solo se ve la ventana de mayor z que no esté minimizada; las demás siguen montadas y ocultas
     const visibleId = windows
         .filter(windowState => !windowState.minimized)
@@ -79,7 +101,7 @@ function Desktop({apps}: DesktopProps) {
         : undefined
 
     return (
-        <div className="desktop">
+        <div className="desktop" data-restarting={restarting || undefined}>
             <div className="desktop-wall" aria-hidden="true"/>
             <LightBeam/>
             <div className="desktop-windows" onPointerDown={handleBackgroundPointerDown} ref={layerRef} style={areaStyle}>
@@ -144,7 +166,7 @@ function Desktop({apps}: DesktopProps) {
                     )
                 })}
             </div>
-            <TaskBar ref={taskBarRef} apps={apps} onOpenApp={open}>
+            <TaskBar ref={taskBarRef} apps={apps} onOpenApp={open} onRestart={restart}>
                 {windows.map(({id}) => (
                     <Button key={id} variant="normal"
                             label={getApp(id)?.title}

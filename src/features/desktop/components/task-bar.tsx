@@ -11,6 +11,8 @@ type TaskBarProps = {
     apps?: AppData[]
     /** Se eligió una app en el menú Inicio. */
     onOpenApp?: (id: string) => void
+    /** Se eligió Reiniciar en el menú Inicio. */
+    onRestart?: () => void
     /** El escritorio lo mide para saber dónde termina el área de trabajo. */
     ref?: Ref<HTMLDivElement>
 }
@@ -19,7 +21,7 @@ type TaskBarProps = {
  * Barra de tareas: botón Inicio con su menú, tareas y reloj.
  * El menú Inicio cierra con Escape, al elegir una app y con un clic fuera; en los dos primeros el foco vuelve a Inicio.
  */
-function TaskBar({children, apps = [], onOpenApp, ref}: TaskBarProps) {
+function TaskBar({children, apps = [], onOpenApp, onRestart, ref}: TaskBarProps) {
     const [startOpen, setStartOpen] = useState(false)
     const startRef = useRef<HTMLDivElement>(null)
     const startButtonRef = useRef<HTMLButtonElement>(null)
@@ -45,13 +47,18 @@ function TaskBar({children, apps = [], onOpenApp, ref}: TaskBarProps) {
         closeStart()
     }
 
+    function handleRestart() {
+        closeStart()
+        onRestart?.()
+    }
+
     return (
         <div className="taskbar" ref={ref}>
             <div className="taskbar-start" ref={startRef}>
                 <Button variant="normal" label="Inicio" pressed={startOpen}
                         ariaExpanded={startOpen} ariaControls={startOpen ? menuId : undefined}
                         ref={startButtonRef} action={() => setStartOpen(open => !open)}/>
-                {startOpen && <StartMenu id={menuId} apps={apps} onSelect={handleSelect} onClose={closeStart}/>}
+                {startOpen && <StartMenu id={menuId} apps={apps} onSelect={handleSelect} onRestart={onRestart && handleRestart} onClose={closeStart}/>}
             </div>
             <div className="taskbar-separator" aria-hidden="true"/>
             <div className="taskbar-task">{children}</div>

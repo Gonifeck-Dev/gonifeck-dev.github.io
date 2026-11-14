@@ -36,6 +36,7 @@ const meta = {
         apps: {description: "Apps del catálogo, una entrada por app"},
         onSelect: {description: "Clic, Enter o Espacio sobre una entrada"},
         onClose: {description: "Escape o Tab"},
+        onRestart: {description: "Clic en Reiniciar; sin ella no hay entrada"},
     },
 } satisfies Meta<typeof StartMenu>
 
@@ -50,3 +51,5 @@ export const LongTitle: Story = {
     name: "Título largo",
     args: {apps: [{id: "long", title: "Documento con un nombre larguísimo para probar el ancho.txt", content: null}]},
 }
+
+export const WithRestart: Story = {name: "Con Reiniciar", args: {onRestart: fn()}}
