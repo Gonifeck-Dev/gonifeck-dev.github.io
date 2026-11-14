@@ -18,9 +18,12 @@ type DesktopProps = {
 
 /**
  * Escritorio: fondo, ventanas arrastrables y barra de tareas.
- * El estado vive en useWindows y la medición del DOM en useWindowPlacement.
+ * El estado vive en useWindows y la medición del DOM en useWindowPlacement. Si la sesión pasó por móvil, no guarda hasta recargar.
  */
 function Desktop({apps}: DesktopProps) {
+    const isMobile = useIsMobile()
+    const [wasMobile, setWasMobile] = useState(isMobile)
+    if (isMobile && !wasMobile) setWasMobile(true)
     const startMaximized = useStartMaximized()
     const {
         windows,
@@ -35,11 +38,10 @@ function Desktop({apps}: DesktopProps) {
         setPosition,
         placeNew,
         keepInside
-    } = useWindows(apps, startMaximized)
+    } = useWindows(apps, startMaximized, !wasMobile)
     const {layerRef, taskBarRef, windowRef, boundsRef, area, startDrag, drag, startRestoreDrag} =
         useWindowPlacement(windows, {setPosition, placeNew, keepInside, restore})
     const [selectedIconId, setSelectedIconId] = useState<string | null>(null)
-    const isMobile = useIsMobile()
     // En móvil solo se ve la ventana de mayor z que no esté minimizada; las demás siguen montadas y ocultas
     const visibleId = windows
         .filter(windowState => !windowState.minimized)
@@ -133,8 +135,8 @@ function Desktop({apps}: DesktopProps) {
                                  enableResizing={false}
                                  style={{
                                      zIndex: z,
-                                     display: minimized ? "none" : undefined,
-                                     visibility: position ? undefined : "hidden",
+                                     visibility: !position || minimized ? "hidden" : undefined,
+                                     pointerEvents: minimized ? "none" : undefined,
                                  }}>
                                 {windowNode}
                             </Rnd>

@@ -1,6 +1,7 @@
-import {useCallback, useState} from "react"
+import {useCallback, useEffect, useState} from "react"
 import type {AppData} from "@/features/desktop/types/app.ts"
 import type {WindowPosition, WindowState} from "@/features/desktop/types/window.ts"
+import {clearDesktop, loadDesktop, saveDesktop} from "@/features/desktop/utils/window-storage.ts"
 
 /** Z que debe tener una ventana nueva para quedar encima de todas. */
 function nextZ(windows: WindowState[]): number {
@@ -15,23 +16,54 @@ function bringToFront(windows: WindowState[], id: string): WindowState[] {
     )
 }
 
+/** Retraso en ms entre el último cambio y la escritura en localStorage: un arrastre guarda una sola vez, al soltar. */
+const SAVE_DELAY_MS = 400
+
+/** Ventanas del estado inicial: las apps con `openAtStart`, en su orden, sin posición. */
+function initialWindows(apps: AppData[], startMaximized: boolean): WindowState[] {
+    return apps
+        .filter(app => app.openAtStart)
+        .map((app, index) => ({id: app.id, z: index + 1, minimized: false, maximized: startMaximized, position: null}))
+}
+
+/** Ventana activa del estado inicial: la primera app con `openAtStart`. */
+function initialActiveId(apps: AppData[]): string | null {
+    return apps.find(app => app.openAtStart)?.id ?? null
+}
+
 /**
  * Estado de las ventanas abiertas y de cuál está activa. No mide el DOM: las posiciones
  * llegan calculadas desde useWindowPlacement.
  *
  * @param apps - Catálogo de apps. Al cargar se abren las que tienen `openAtStart`, en su orden.
  * @param startMaximized - Si es `true`, las ventanas que se creen (al cargar o con `open`) nacen maximizadas. No cambia las ya abiertas.
- * @returns `windows` y `activeId` (null si ninguna está activa), y las acciones para cambiarlos.
+ * @param persist - Si es `true`, lee el escritorio guardado al cargar y lo guarda al cambiar (localStorage, tras un breve retraso y al salir de la página). Solo se lee al montar.
+ * @returns `windows` y `activeId` (null si ninguna está activa), y las acciones para cambiarlos, incluida `reset` (borra lo guardado y vuelve al estado inicial).
  */
-export function useWindows(apps: AppData[], startMaximized = false) {
-    const [windows, setWindows] = useState<WindowState[]>(() =>
-        apps
-            .filter(app => app.openAtStart)
-            .map((app, index) => ({id: app.id, z: index + 1, minimized: false, maximized: startMaximized, position: null}))
-    )
-    const [activeId, setActiveId] = useState<string | null>(() =>
-        apps.find(app => app.openAtStart)?.id ?? null
-    )
+export function useWindows(apps: AppData[], startMaximized = false, persist = false) {
+    const [saved] = useState(() => persist ? loadDesktop(apps.map(app => app.id)) : null)
+    const [windows, setWindows] = useState<WindowState[]>(() => saved?.windows ?? initialWindows(apps, startMaximized))
+    const [activeId, setActiveId] = useState<string | null>(() => saved ? saved.activeId : initialActiveId(apps))
+
+    useEffect(() => {
+        if (!persist) return
+        function flush() {
+            saveDesktop(windows, activeId)
+        }
+        const timer = window.setTimeout(flush, SAVE_DELAY_MS)
+        window.addEventListener("pagehide", flush)
+        return () => {
+            window.clearTimeout(timer)
+            window.removeEventListener("pagehide", flush)
+        }
+    }, [windows, activeId, persist])
+
+    /** Borra lo guardado y deja el escritorio como al cargar por primera vez. Las posiciones se vuelven a calcular en cascada. */
+    function reset() {
+        clearDesktop()
+        setWindows(initialWindows(apps, startMaximized))
+        setActiveId(initialActiveId(apps))
+    }
 
     /** Trae la ventana al frente, la restaura si estaba minimizada y la marca activa. */
     function activate(id: string) {
@@ -97,21 +129,25 @@ export function useWindows(apps: AppData[], startMaximized = false) {
 
     /**
      * Ubica las ventanas que aún no tienen posición, en orden de apertura.
-     * Cada una recibe la posición de la anterior, para salir en cascada.
+     * Cada una recibe la posición de la anterior, para salir en cascada. Las ocultas (sin tamaño medible) se dejan sin posición hasta que se muestren.
      */
-    const placeNew = useCallback((calculatePosition: (id: string, previousPosition: WindowPosition | null) => WindowPosition) => {
+    const placeNew = useCallback((calculatePosition: (id: string, previousPosition: WindowPosition | null) => WindowPosition | null) => {
         // useCallback: useWindowPlacement usa placeNew y keepInside como dependencias de sus efectos
         setWindows(previousWindows => {
             let previousPosition: WindowPosition | null = null
-            return previousWindows.map(windowState => {
+            let anyPlaced = false
+            const placedWindows = previousWindows.map(windowState => {
                 if (windowState.position) {
                     previousPosition = windowState.position
                     return windowState
                 }
                 const position = calculatePosition(windowState.id, previousPosition)
+                if (!position) return windowState
                 previousPosition = position
+                anyPlaced = true
                 return {...windowState, position}
             })
+            return anyPlaced ? placedWindows : previousWindows
         })
     }, [])
 
@@ -135,5 +171,5 @@ export function useWindows(apps: AppData[], startMaximized = false) {
         })
     }, [])
 
-    return {windows, activeId, activate, open, deactivate, minimize, toggleMaximize, restore, close, setPosition, placeNew, keepInside}
+    return {windows, activeId, activate, open, deactivate, minimize, toggleMaximize, restore, close, setPosition, placeNew, keepInside, reset}
 }

@@ -7,7 +7,7 @@ import {measureArea, measureMinVisibleLeft, measureSize} from "@/features/deskto
 
 type WindowActions = {
     setPosition: (id: string, position: WindowPosition) => void
-    placeNew: (calculatePosition: (id: string, previousPosition: WindowPosition | null) => WindowPosition) => void
+    placeNew: (calculatePosition: (id: string, previousPosition: WindowPosition | null) => WindowPosition | null) => void
     keepInside: (calculatePosition: (id: string, position: WindowPosition) => WindowPosition) => void
     restore: (id: string) => void
 }
@@ -43,6 +43,10 @@ export function useWindowPlacement(windows: WindowState[], {setPosition, placeNe
         return windowNode ? measureSize(windowNode) : {width: 0, height: 0}
     }
 
+    function isHidden(size: Size): boolean {
+        return size.width === 0 && size.height === 0
+    }
+
     function getMinVisibleLeft(id: string): number {
         const windowNode = windowRefs.current.get(id)
         return windowNode ? measureMinVisibleLeft(windowNode) : WINDOW_MIN_VISIBLE
@@ -69,7 +73,10 @@ export function useWindowPlacement(windows: WindowState[], {setPosition, placeNe
         const allWindowsPlaced = windows.every(windowState => windowState.position !== null)
         if (allWindowsPlaced) return
         const area = getArea()
-        placeNew((id, previousPosition) => nextPosition(previousPosition, getSize(id), area, getMinVisibleLeft(id)))
+        placeNew((id, previousPosition) => {
+            const size = getSize(id)
+            return isHidden(size) ? null : nextPosition(previousPosition, size, area, getMinVisibleLeft(id))
+        })
     }, [windows, placeNew])
 
     const maximizedKey = windows.filter(windowState => windowState.maximized).map(windowState => windowState.id).join(",")
@@ -82,9 +89,11 @@ export function useWindowPlacement(windows: WindowState[], {setPosition, placeNe
         previousMaximizedRef.current = maximizedIds
         if (restoredIds.length === 0) return
         const currentArea = getArea()
-        keepInside((id, position) => restoredIds.includes(id)
-            ? clampPosition(position, getSize(id), currentArea, getMinVisibleLeft(id))
-            : position)
+        keepInside((id, position) => {
+            if (!restoredIds.includes(id)) return position
+            const size = getSize(id)
+            return isHidden(size) ? position : clampPosition(position, size, currentArea, getMinVisibleLeft(id))
+        })
     }, [maximizedKey, keepInside])
 
     // Si la capa de ventanas cambia de tamaño, guarda el área nueva y devuelve al área las ventanas que quedaron fuera
@@ -95,7 +104,10 @@ export function useWindowPlacement(windows: WindowState[], {setPosition, placeNe
         const observer = new ResizeObserver(() => {
             const currentArea = getArea()
             setArea(currentArea)
-            keepInside((id, position) => clampPosition(position, getSize(id), currentArea, getMinVisibleLeft(id)))
+            keepInside((id, position) => {
+                const size = getSize(id)
+                return isHidden(size) ? position : clampPosition(position, size, currentArea, getMinVisibleLeft(id))
+            })
         })
         observer.observe(layer)
         return () => observer.disconnect()
