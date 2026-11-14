@@ -74,4 +74,31 @@
         min-height: 0;
         overflow: auto;
     }
+
+    :root[data-mobile] .window {
+        width: 100%;
+        height: 100%;
+    }
+
+    :root[data-mobile] .window-content {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+    }
+
+    :root[data-mobile] .window-controls .button {
+        min-width: var(--touch-target);
+        min-height: var(--touch-target);
+    }
+
+    :root[data-mobile] .window-title-bar {
+        padding: 2px 3px 2px 8px;
+    }
+
+    :root[data-mobile] .window-title {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
 }

@@ -48,4 +48,25 @@
         gap: 8px;
         pointer-events: none;
     }
+
+    /* Móvil: la ventana llena el área menos el margen (o todo el área si está en pantalla completa) */
+    :root[data-mobile] .phone-window {
+        position: absolute;
+        inset: var(--window-gap-y) var(--window-gap-x) calc(var(--window-gap-y) + var(--taskbar-height));
+        display: flex;
+    }
+
+    :root[data-mobile] .phone-window[data-maximized] {
+        inset: 0 0 var(--taskbar-height);
+    }
+
+    :root[data-mobile] .phone-window[hidden] {
+        display: none;
+    }
+
+    :root[data-mobile] .phone-window > * {
+        flex: 1;
+        min-width: 0;
+        min-height: 0;
+    }
 }

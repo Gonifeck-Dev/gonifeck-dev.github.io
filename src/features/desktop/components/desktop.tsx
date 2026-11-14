@@ -9,6 +9,7 @@ import AppWindow from "@/components/app-window/app-window.tsx"
 import type {AppData} from "@/features/desktop/types/app.ts"
 import {useWindows} from "@/features/desktop/hooks/use-windows.ts"
 import {useWindowPlacement} from "@/features/desktop/hooks/use-window-placement.ts"
+import {useIsMobile} from "@/features/desktop/hooks/use-is-mobile.ts"
 
 type DesktopProps = {
     /** Apps que el escritorio puede mostrar como ventanas. */
@@ -37,6 +38,12 @@ function Desktop({apps}: DesktopProps) {
     const {layerRef, taskBarRef, windowRef, boundsRef, area, startDrag, drag, startRestoreDrag} =
         useWindowPlacement(windows, {setPosition, placeNew, keepInside, restore})
     const [selectedIconId, setSelectedIconId] = useState<string | null>(null)
+    const isMobile = useIsMobile()
+    // En móvil solo se ve la ventana de mayor z que no esté minimizada; las demás siguen montadas y ocultas
+    const visibleId = windows
+        .filter(windowState => !windowState.minimized)
+        .reduce<{id: string, z: number} | null>((top, windowState) =>
+            !top || windowState.z > top.z ? windowState : top, null)?.id
 
     function selectIcon(id: string) {
         setSelectedIconId(id)
@@ -86,6 +93,25 @@ function Desktop({apps}: DesktopProps) {
                 {windows.map(({id, position, z, minimized, maximized}) => {
                     const app = getApp(id)
                     if (!app) return null
+                    const windowNode = (
+                        <div ref={windowRef(id)}
+                             className={maximized ? "desktop-window-maximized" : undefined}
+                             onPointerDown={event => handleWindowPointerDown(id, maximized && !isMobile, event)}>
+                            <AppWindow title={app.title} menus={app.menus} status={app.status} field={app.field}
+                                       maximized={maximized} onMaximize={() => toggleMaximize(id)}
+                                       onClose={() => close(id)} onMinimize={() => minimize(id)}>
+                                {app.content}
+                            </AppWindow>
+                        </div>
+                    )
+                    if (isMobile) {
+                        return (
+                            <div key={id} className="phone-window" hidden={id !== visibleId}
+                                 data-maximized={maximized || undefined} style={{zIndex: z}}>
+                                {windowNode}
+                            </div>
+                        )
+                    }
                     const boundsId = `bounds-${id}`
                     return (
                         <Fragment key={id}>
@@ -105,15 +131,7 @@ function Desktop({apps}: DesktopProps) {
                                      display: minimized ? "none" : undefined,
                                      visibility: position ? undefined : "hidden",
                                  }}>
-                                <div ref={windowRef(id)}
-                                     className={maximized ? "desktop-window-maximized" : undefined}
-                                     onPointerDown={event => handleWindowPointerDown(id, maximized, event)}>
-                                    <AppWindow title={app.title} menus={app.menus} status={app.status} field={app.field}
-                                               maximized={maximized} onMaximize={() => toggleMaximize(id)}
-                                               onClose={() => close(id)} onMinimize={() => minimize(id)}>
-                                        {app.content}
-                                    </AppWindow>
-                                </div>
+                                {windowNode}
                             </Rnd>
                         </Fragment>
                     )
