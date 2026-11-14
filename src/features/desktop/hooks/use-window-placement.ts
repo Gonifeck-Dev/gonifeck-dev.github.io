@@ -124,12 +124,14 @@ export function useWindowPlacement(windows: WindowState[], {setPosition, placeNe
      * El puntero queda sobre la barra en la misma proporción horizontal que tenía.
      */
     function startRestoreDrag(id: string, event: ReactPointerEvent) {
+        if (stopRestoreDragRef.current) return
         const target = event.target
         if (event.button !== 0 || !(target instanceof Element)) return
         const titleBar = target.closest(".window-title-bar")
         if (!titleBar || target.closest(".window-controls")) return
 
         const barRect = titleBar.getBoundingClientRect()
+        const pointerId = event.pointerId
         const startX = event.clientX
         const startY = event.clientY
         const grabRatio = clamp((startX - barRect.left) / barRect.width, 0, 1)
@@ -147,11 +149,11 @@ export function useWindowPlacement(windows: WindowState[], {setPosition, placeNe
         }
 
         function handleMove(moveEvent: PointerEvent) {
+            if (moveEvent.pointerId !== pointerId) return
             if (!restored) {
                 const distance = Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY)
                 if (distance < RESTORE_DRAG_THRESHOLD) return
                 restored = true
-                // flushSync: el DOM ya tiene el tamaño restaurado al medirlo, y no hay un cuadro pintado en medio
                 flushSync(() => restore(id))
                 flushSync(() => follow(moveEvent))
                 return

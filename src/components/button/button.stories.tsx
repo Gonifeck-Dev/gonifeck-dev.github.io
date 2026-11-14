@@ -16,6 +16,7 @@ const meta = {
         emphasis: {control: "inline-radio", description: "Énfasis visual"},
         pressed: {description: "Se ve hundido (por ejemplo, la tarea activa)"},
         label: {description: "Texto del botón"},
+        ariaLabel: {description: "Texto para lectores de pantalla cuando el label es un símbolo"},
         icon: {description: "Ruta de un ícono opcional"},
         action: {description: "Qué hace al hacer clic"},
         href: {description: "Si se indica, el botón es un enlace (`<a>`)"},

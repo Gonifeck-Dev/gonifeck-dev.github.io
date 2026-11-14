@@ -43,6 +43,10 @@ function Desktop({apps}: DesktopProps) {
         deactivate()
     }
 
+    function focusIcon(id: string) {
+        setSelectedIconId(id)
+    }
+
     function getApp(appId: string) {
         return apps.find(app => app.id === appId)
     }
@@ -53,18 +57,29 @@ function Desktop({apps}: DesktopProps) {
         setSelectedIconId(null)
     }
 
+    function handleWindowPointerDown(id: string, maximized: boolean, event: PointerEvent) {
+        event.stopPropagation()
+        activate(id)
+        setSelectedIconId(null)
+        if (maximized) startRestoreDrag(id, event)
+    }
+
     return (
         <div className="desktop">
             <div className="desktop-wall" aria-hidden="true"/>
             <LightBeam/>
             <div className="desktop-windows" onPointerDown={handleBackgroundPointerDown} ref={layerRef}>
-                <ul className="desktop-icons">
+                <ul role="list" className="desktop-icons">
                     {apps.map(app => (
                         <li key={app.id}>
                             <DesktopIcon label={app.title} icon={app.icon}
                                          selected={app.id === selectedIconId}
                                          onSelect={() => selectIcon(app.id)}
-                                         onOpen={() => open(app.id)}/>
+                                         onFocus={() => focusIcon(app.id)}
+                                         onOpen={() => {
+                                             setSelectedIconId(null)
+                                             open(app.id)
+                                         }}/>
                         </li>
                     ))}
                 </ul>
@@ -92,12 +107,7 @@ function Desktop({apps}: DesktopProps) {
                                  }}>
                                 <div ref={windowRef(id)}
                                      className={maximized ? "desktop-window-maximized" : undefined}
-                                     onPointerDown={event => {
-                                         event.stopPropagation()
-                                         activate(id)
-                                         setSelectedIconId(null)
-                                         if (maximized) startRestoreDrag(id, event)
-                                     }}>
+                                     onPointerDown={event => handleWindowPointerDown(id, maximized, event)}>
                                     <AppWindow title={app.title} menus={app.menus} status={app.status} field={app.field}
                                                maximized={maximized} onMaximize={() => toggleMaximize(id)}
                                                onClose={() => close(id)} onMinimize={() => minimize(id)}>

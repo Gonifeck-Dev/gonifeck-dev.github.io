@@ -2,11 +2,16 @@ import {useCallback, useState} from "react"
 import type {AppData} from "@/features/desktop/types/app.ts"
 import type {WindowPosition, WindowState} from "@/features/desktop/types/window.ts"
 
+/** Z que debe tener una ventana nueva para quedar encima de todas. */
+function nextZ(windows: WindowState[]): number {
+    return Math.max(0, ...windows.map(windowState => windowState.z)) + 1
+}
+
 /** Sube la ventana `id` al frente y la saca de minimizada. No toca `maximized`. */
 function bringToFront(windows: WindowState[], id: string): WindowState[] {
-    const highestZ = Math.max(0, ...windows.map(windowState => windowState.z))
+    const z = nextZ(windows)
     return windows.map(windowState =>
-        windowState.id === id ? {...windowState, z: highestZ + 1, minimized: false} : windowState
+        windowState.id === id ? {...windowState, z, minimized: false} : windowState
     )
 }
 
@@ -40,8 +45,7 @@ export function useWindows(apps: AppData[]) {
     function open(id: string) {
         setWindows(previousWindows => {
             if (previousWindows.some(windowState => windowState.id === id)) return bringToFront(previousWindows, id)
-            const highestZ = Math.max(0, ...previousWindows.map(windowState => windowState.z))
-            return [...previousWindows, {id, z: highestZ + 1, minimized: false, maximized: false, position: null}]
+            return [...previousWindows, {id, z: nextZ(previousWindows), minimized: false, maximized: false, position: null}]
         })
         setActiveId(id)
     }
@@ -51,7 +55,7 @@ export function useWindows(apps: AppData[]) {
         setActiveId(null)
     }
 
-    /** Deja el escritorio sin ventana. */
+    /** Cierra la ventana `id` y la quita de la lista. Si era la activa, el escritorio queda sin ventana activa. */
     function close(id: string) {
         setWindows(previousWindows => previousWindows.filter(windowState => windowState.id !== id))
         setActiveId(previousActiveId => previousActiveId === id ? null : previousActiveId)
@@ -65,6 +69,13 @@ export function useWindows(apps: AppData[]) {
         setActiveId(previousActiveId => previousActiveId === id ? null : previousActiveId)
     }
 
+    /** Pone o quita `maximized` en la ventana `id`. No toca la posición guardada. */
+    function setMaximized(id: string, maximized: boolean) {
+        setWindows(previousWindows => previousWindows.map(windowState =>
+            windowState.id === id ? {...windowState, maximized} : windowState
+        ))
+    }
+
     /** Alterna entre maximizada y tamaño normal. No toca la posición guardada: al restaurar, la ventana vuelve a ella. */
     function toggleMaximize(id: string) {
         setWindows(previousWindows => previousWindows.map(windowState =>
@@ -74,9 +85,7 @@ export function useWindows(apps: AppData[]) {
 
     /** Saca la ventana de maximizada. No toca la posición guardada. */
     function restore(id: string) {
-        setWindows(previousWindows => previousWindows.map(windowState =>
-            windowState.id === id ? {...windowState, maximized: false} : windowState
-        ))
+        setMaximized(id, false)
     }
 
     function setPosition(id: string, position: WindowPosition) {

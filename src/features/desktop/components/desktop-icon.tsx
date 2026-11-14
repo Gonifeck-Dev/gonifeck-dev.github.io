@@ -8,8 +8,10 @@ type DesktopIconProps = {
     icon?: string
     /** Se ve resaltado, como un ícono seleccionado de Windows 98. */
     selected?: boolean
-    /** Clic o foco: selecciona. */
+    /** Clic: selecciona el ícono y desactiva la ventana activa. */
     onSelect: () => void
+    /** Foco (p. ej. con Tab): selecciona el ícono sin tocar la ventana activa. */
+    onFocus: () => void
     /** Doble clic o Enter: abre la app. */
     onOpen: () => void
 }
@@ -18,7 +20,7 @@ type DesktopIconProps = {
  * Ícono del escritorio: imagen con etiqueta. Es un `<button>`, así que tiene foco y se lee como botón.
  * El foco también lo selecciona; Enter lo abre.
  */
-function DesktopIcon({label, icon, selected, onSelect, onOpen}: DesktopIconProps) {
+function DesktopIcon({label, icon, selected, onSelect, onFocus, onOpen}: DesktopIconProps) {
     function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
         if (event.key !== "Enter") return
         event.preventDefault()
@@ -28,8 +30,9 @@ function DesktopIcon({label, icon, selected, onSelect, onOpen}: DesktopIconProps
     return (
         <button type="button"
                 className={"desktop-icon" + (selected ? " desktop-icon-selected" : "")}
+                aria-pressed={selected}
                 onClick={onSelect}
-                onFocus={onSelect}
+                onFocus={onFocus}
                 onDoubleClick={onOpen}
                 onKeyDown={handleKeyDown}>
             {icon

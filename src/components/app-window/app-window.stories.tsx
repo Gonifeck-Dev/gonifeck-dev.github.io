@@ -1,4 +1,5 @@
 import type {Meta, StoryObj} from "@storybook/react-vite"
+import {fn} from "storybook/test"
 import AppWindow from "@/components/app-window/app-window.tsx"
 
 const meta = {
@@ -16,6 +17,8 @@ const meta = {
         status: {description: "Barra de estado inferior (opcional)"},
         field: {description: "Campo: contenido sobre fondo oscuro con bisel hundido"},
         children: {control: false, description: "Contenido de la app"},
+        maximized: {description: "Ocupa todo el área del escritorio; el botón muestra ❐"},
+        onMaximize: {description: "Botón □/❐ y doble clic en la barra de título"},
     },
 } satisfies Meta<typeof AppWindow>
 
@@ -42,3 +45,7 @@ export const SinMenuNiEstado: Story = {
     args: {title: "foto.png"},
 }
 
+// Ocupa todo el área del escritorio, con el botón en ❐ para restaurar
+export const Maximizada: Story = {
+    args: {title: "Bloc de notas", maximized: true, onMaximize: fn()},
+}

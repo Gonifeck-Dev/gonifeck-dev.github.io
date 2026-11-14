@@ -27,13 +27,15 @@ const meta = {
     args: {
         label: "Símbolo de MS-DOS",
         onSelect: fn(),
+        onFocus: fn(),
         onOpen: fn(),
     },
     argTypes: {
         label: {description: "Texto bajo el ícono"},
         icon: {description: "Ruta de la imagen de 32 px; sin ella se dibuja un respaldo"},
         selected: {description: "Se ve resaltado"},
-        onSelect: {description: "Clic o foco"},
+        onSelect: {description: "Clic: selecciona y desactiva la ventana activa"},
+        onFocus: {description: "Foco (Tab): selecciona sin tocar la ventana activa"},
         onOpen: {description: "Doble clic o Enter"},
     },
 } satisfies Meta<typeof DesktopIcon>

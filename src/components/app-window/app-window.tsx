@@ -19,9 +19,13 @@ type AppWindowProps = {
     status?: StatusData,
     field?: boolean,
     children?: ReactNode,
+    /** Botón X: cierra la ventana. */
     onClose?: () => void,
+    /** Botón _: oculta la ventana sin cerrarla. */
     onMinimize?: () => void,
+    /** Ocupa todo el área del escritorio. El botón pasa de □ a ❐. */
     maximized?: boolean,
+    /** Botón □/❐ y doble clic en la barra de título: alternan entre maximizada y normal. */
     onMaximize?: () => void,
 }
 
@@ -35,9 +39,9 @@ function AppWindow({title, icon, menus, status, field, children, onClose, onMini
                 </span>
 
                 <div className="window-controls" onDoubleClick={event => event.stopPropagation()}>
-                    <Button variant="small" action={onMinimize} label="_"/>
+                    <Button variant="small" action={onMinimize} label="_" ariaLabel="Minimizar"/>
                     <Button variant="small" action={onMaximize} label={maximized ? "❐" : "□"} ariaLabel={maximized ? "Restaurar" : "Maximizar"}/>
-                    <Button variant="small" action={onClose} label="X"/>
+                    <Button variant="small" action={onClose} label="X" ariaLabel="Cerrar"/>
                 </div>
             </div>
 
