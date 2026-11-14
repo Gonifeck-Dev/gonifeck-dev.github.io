@@ -12,6 +12,8 @@
         flex-direction: column;
         gap: 2px;
         width: 640px;
+        max-width: var(--area-width, none);
+        max-height: var(--area-height, none);
         pointer-events: auto;
     }
 
@@ -57,6 +59,8 @@
 
     .window-content {
         padding: 12px;
+        overflow: auto;
+        min-height: 0;
     }
 
     .window-content-field {

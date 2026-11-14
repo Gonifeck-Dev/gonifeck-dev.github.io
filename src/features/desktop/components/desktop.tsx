@@ -1,4 +1,4 @@
-import {Fragment, useState, type PointerEvent} from "react"
+import {Fragment, useState, type CSSProperties, type PointerEvent} from "react"
 import {Rnd} from "react-rnd"
 import "./desktop.css"
 import LightBeam from "@/features/desktop/components/light-beam.tsx"
@@ -72,11 +72,15 @@ function Desktop({apps}: DesktopProps) {
         if (maximized) startRestoreDrag(id, event)
     }
 
+    const areaStyle = area.width > 0
+        ? {"--area-width": `${area.width}px`, "--area-height": `${area.height}px`} as CSSProperties
+        : undefined
+
     return (
         <div className="desktop">
             <div className="desktop-wall" aria-hidden="true"/>
             <LightBeam/>
-            <div className="desktop-windows" onPointerDown={handleBackgroundPointerDown} ref={layerRef}>
+            <div className="desktop-windows" onPointerDown={handleBackgroundPointerDown} ref={layerRef} style={areaStyle}>
                 <ul role="list" className="desktop-icons">
                     {apps.map(app => (
                         <li key={app.id}>

@@ -124,6 +124,7 @@ export function useWindowPlacement(windows: WindowState[], {setPosition, placeNe
      * El puntero queda sobre la barra en la misma proporción horizontal que tenía.
      */
     function startRestoreDrag(id: string, event: ReactPointerEvent) {
+        if (!event.isPrimary) return
         if (stopRestoreDragRef.current) return
         const target = event.target
         if (event.button !== 0 || !(target instanceof Element)) return

@@ -55,6 +55,7 @@ export function clampPosition(position: WindowPosition, size: Size, area: Size, 
  *
  * Con posición anterior: en cascada, {@link NEW_WINDOW_DISPLACEMENT} px más abajo y a la derecha.
  * Sin posición anterior: centrada en horizontal y a un cuarto de la altura.
+ * La ventana nueva no se ubica con el pie fuera del área si cabe en alto; si no cabe, queda arriba (y = 0).
  * Se redondea para no quedar en medio píxel y se ajusta con {@link clampPosition}.
  *
  * @param previousPosition - Esquina superior izquierda de la ventana anterior en la lista, o null si es la primera.
@@ -65,7 +66,8 @@ export function clampPosition(position: WindowPosition, size: Size, area: Size, 
  */
 export function nextPosition(previousPosition: WindowPosition | null, size: Size, area: Size, minVisibleLeft = WINDOW_MIN_VISIBLE): WindowPosition {
     const positionX = previousPosition ? previousPosition.x + NEW_WINDOW_DISPLACEMENT : (area.width - size.width) / 2
-    const positionY = previousPosition ? previousPosition.y + NEW_WINDOW_DISPLACEMENT : area.height / 4
+    const preferredY = previousPosition ? previousPosition.y + NEW_WINDOW_DISPLACEMENT : area.height / 4
+    const positionY = Math.min(preferredY, Math.max(0, area.height - size.height))
 
     return clampPosition({x: Math.round(positionX), y: Math.round(positionY)}, size, area, minVisibleLeft)
 }
