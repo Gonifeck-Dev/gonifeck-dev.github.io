@@ -1,3 +1,4 @@
+import type {Ref} from "react"
 import "./button.css"
 
 type Variant = "normal" | "small" | "medium" | "large"
@@ -10,6 +11,12 @@ type ButtonProps = {
     label?: string
     /** Texto para lectores de pantalla cuando el label no describe la acción (p. ej. un símbolo como "□"). */
     ariaLabel?: string
+    /** Estado de un botón que despliega algo (p. ej. el menú Inicio). */
+    ariaExpanded?: boolean
+    /** Id del elemento que el botón despliega. */
+    ariaControls?: string
+    /** Para devolver el foco al botón desde fuera. Solo botones: con `href` se ignora. */
+    ref?: Ref<HTMLButtonElement>
     icon?: string
     action?: () => void
     href?: string
@@ -29,7 +36,7 @@ const emphasisClasses: Record<Emphasis, string> = {
     secondary: "button-secondary",
 }
 
-function Button({variant, emphasis, pressed, label, ariaLabel, icon, action, href, newTab, download}: ButtonProps) {
+function Button({variant, emphasis, pressed, label, ariaLabel, ariaExpanded, ariaControls, ref, icon, action, href, newTab, download}: ButtonProps) {
     const className =
         variantClasses[variant] +
         (emphasis ? " " + emphasisClasses[emphasis] : "") +
@@ -48,7 +55,8 @@ function Button({variant, emphasis, pressed, label, ariaLabel, icon, action, hre
     }
 
     return (
-        <button className={className} onClick={action} aria-label={ariaLabel}>
+        <button className={className} onClick={action} aria-label={ariaLabel}
+                aria-expanded={ariaExpanded} aria-controls={ariaControls} ref={ref}>
             {icon && <img src={icon} alt=""/>}
             {label}
         </button>

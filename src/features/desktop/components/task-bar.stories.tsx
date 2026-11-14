@@ -1,5 +1,6 @@
 import type {Meta, StoryObj} from "@storybook/react-vite"
 import TaskBar from "@/features/desktop/components/task-bar.tsx"
+import {fn, userEvent, within} from "storybook/test"
 import Button from "@/components/button/button.tsx"
 
 const meta = {
@@ -12,7 +13,7 @@ const meta = {
             <div style={{
                 position: "relative",
                 width: 800,
-                height: 120,
+                height: 260,
                 background: "var(--desktop-bg)",
             }}>
                 <Story/>
@@ -51,5 +52,20 @@ export const ManyTasks: Story = {
                 <Button variant="normal" label="foto.png"/>
             </>
         ),
+    },
+}
+
+/** Clic en Inicio: abre el menú con las apps. */
+export const WithStartMenu: Story = {
+    name: "Con menú Inicio",
+    args: {
+        apps: [
+            {id: "about", title: "Símbolo de MS-DOS", content: null},
+            {id: "notes", title: "Bloc de notas", content: null},
+        ],
+        onOpenApp: fn(),
+    },
+    play: async ({canvasElement}) => {
+        await userEvent.click(within(canvasElement).getByRole("button", {name: "Inicio"}))
     },
 }

@@ -119,7 +119,7 @@ function Desktop({apps}: DesktopProps) {
                     )
                 })}
             </div>
-            <TaskBar ref={taskBarRef}>
+            <TaskBar ref={taskBarRef} apps={apps} onOpenApp={open}>
                 {windows.map(({id}) => (
                     <Button key={id} variant="normal"
                             label={getApp(id)?.title}
