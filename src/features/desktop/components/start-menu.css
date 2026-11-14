@@ -5,6 +5,7 @@
         bottom: calc(100% + 3px);
         z-index: 1;
         min-width: 220px;
+        max-width: min(320px, 100vw - 16px);
         max-height: min(60dvh, 480px);
         display: flex;
         padding: 3px;
@@ -89,6 +90,23 @@
     }
 
     .start-menu .start-menu-label {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
         text-shadow: none;
+    }
+
+    :root[data-mobile] .start-menu {
+        position: fixed;
+        left: var(--window-gap-x);
+        bottom: var(--taskbar-height);
+        min-width: 0;
+        width: min(320px, 100vw - 16px);
+        max-height: calc(100dvh - var(--taskbar-height) - 16px);
+    }
+
+    :root[data-mobile] .start-menu .start-menu-item {
+        min-height: var(--touch-target);
     }
 }

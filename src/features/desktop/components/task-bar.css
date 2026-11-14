@@ -35,4 +35,38 @@
         box-shadow: var(--bevel-sunken);
         padding: 4px;
     }
+
+    :root[data-mobile] .taskbar {
+        box-sizing: border-box;
+        height: var(--taskbar-height);
+        padding-bottom: calc(3px + env(safe-area-inset-bottom, 0px));
+    }
+
+    :root[data-mobile] .taskbar .button {
+        min-height: var(--touch-target);
+    }
+
+    :root[data-mobile] .taskbar-start .button {
+        min-width: var(--touch-target);
+    }
+
+    :root[data-mobile] .taskbar-task {
+        min-width: 0;
+    }
+
+    :root[data-mobile] .taskbar-task .button {
+        display: block;
+        flex: 1;
+        min-width: 0;
+        max-width: 160px;
+        padding-block: 0;
+        line-height: var(--touch-target);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    :root[data-mobile] .taskbar-tray {
+        flex: none;
+    }
 }

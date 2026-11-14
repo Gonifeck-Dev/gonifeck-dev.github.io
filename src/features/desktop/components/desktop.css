@@ -69,4 +69,8 @@
         min-width: 0;
         min-height: 0;
     }
+
+    :root[data-mobile] .desktop-icons {
+        display: none;
+    }
 }
