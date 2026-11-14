@@ -25,13 +25,15 @@ function Desktop({apps}: DesktopProps) {
         activate,
         deactivate,
         minimize,
+        toggleMaximize,
+        restore,
         close,
         setPosition,
         placeNew,
         keepInside
     } = useWindows(apps)
-    const {layerRef, taskBarRef, windowRef, boundsRef, startDrag, drag} =
-        useWindowPlacement(windows, {setPosition, placeNew, keepInside})
+    const {layerRef, taskBarRef, windowRef, boundsRef, area, startDrag, drag, startRestoreDrag} =
+        useWindowPlacement(windows, {setPosition, placeNew, keepInside, restore})
 
     function getApp(appId: string) {
         return apps.find(app => app.id === appId)
@@ -46,7 +48,7 @@ function Desktop({apps}: DesktopProps) {
             <div className="desktop-wall" aria-hidden="true"/>
             <LightBeam/>
             <div className="desktop-windows" onPointerDown={handleBackgroundPointerDown} ref={layerRef}>
-                {windows.map(({id, position, z, minimized}) => {
+                {windows.map(({id, position, z, minimized, maximized}) => {
                     const app = getApp(id)
                     if (!app) return null
                     const boundsId = `bounds-${id}`
@@ -54,7 +56,9 @@ function Desktop({apps}: DesktopProps) {
                         <Fragment key={id}>
                             <div className="desktop-window-bounds" id={boundsId} aria-hidden="true"
                                  ref={boundsRef(id)}/>
-                            <Rnd position={position ?? {x: 0, y: 0}}
+                            <Rnd position={maximized ? {x: 0, y: 0} : position ?? {x: 0, y: 0}}
+                                 size={maximized ? area : {width: "auto", height: "auto"}}
+                                 disableDragging={maximized}
                                  bounds={`#${boundsId}`}
                                  onDragStart={() => startDrag(id)}
                                  onDrag={(_event, dragData) => drag(id, {x: dragData.x, y: dragData.y})}
@@ -67,11 +71,14 @@ function Desktop({apps}: DesktopProps) {
                                      visibility: position ? undefined : "hidden",
                                  }}>
                                 <div ref={windowRef(id)}
+                                     className={maximized ? "desktop-window-maximized" : undefined}
                                      onPointerDown={event => {
                                          event.stopPropagation()
                                          activate(id)
+                                         if (maximized) startRestoreDrag(id, event)
                                      }}>
                                     <AppWindow title={app.title} menus={app.menus} status={app.status} field={app.field}
+                                               maximized={maximized} onMaximize={() => toggleMaximize(id)}
                                                onClose={() => close(id)} onMinimize={() => minimize(id)}>
                                         {app.content}
                                     </AppWindow>

@@ -21,21 +21,22 @@ type AppWindowProps = {
     children?: ReactNode,
     onClose?: () => void,
     onMinimize?: () => void,
+    maximized?: boolean,
+    onMaximize?: () => void,
 }
 
-function AppWindow({title, icon, menus, status, field, children, onClose, onMinimize}: AppWindowProps) {
+function AppWindow({title, icon, menus, status, field, children, onClose, onMinimize, maximized, onMaximize}: AppWindowProps) {
     return (
-        <div className="window">
-            <div className="window-title-bar">
+        <div className={maximized ? "window window-maximized" : "window"}>
+            <div className="window-title-bar" onDoubleClick={onMaximize}>
                 {icon && <img src={icon} alt=""/>}
                 <span className="window-title">
                     {title}
                 </span>
 
-                <div className="window-controls">
+                <div className="window-controls" onDoubleClick={event => event.stopPropagation()}>
                     <Button variant="small" action={onMinimize} label="_"/>
-                    <Button variant="small" action={() => {
-                    }} label="□"/>
+                    <Button variant="small" action={onMaximize} label={maximized ? "❐" : "□"} ariaLabel={maximized ? "Restaurar" : "Maximizar"}/>
                     <Button variant="small" action={onClose} label="X"/>
                 </div>
             </div>

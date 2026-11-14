@@ -28,4 +28,8 @@
         visibility: hidden;
         pointer-events: none;
     }
+
+    .desktop-window-maximized {
+        height: 100%;
+    }
 }

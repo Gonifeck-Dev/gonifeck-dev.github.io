@@ -22,6 +22,8 @@
         padding: 2px 3px;
         color: var(--text-inverted);
         background: linear-gradient(90deg, var(--title-active-start), var(--title-active-end));
+        user-select: none;
+        touch-action: none;
     }
 
     .window-title {
@@ -60,5 +62,16 @@
     .window-content-field {
         background: var(--field-bg);
         box-shadow: var(--bevel-sunken);
+    }
+
+    .window-maximized {
+        width: 100%;
+        height: 100%;
+    }
+
+    .window-maximized .window-content {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
     }
 }

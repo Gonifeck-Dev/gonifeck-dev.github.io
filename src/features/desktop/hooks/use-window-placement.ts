@@ -1,12 +1,15 @@
-import {useEffect, useLayoutEffect, useRef} from "react"
+import {useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent} from "react"
+import {flushSync} from "react-dom"
+import {clamp} from "@/features/desktop/utils/clamp.ts"
 import type {Size, WindowPosition, WindowState} from "@/features/desktop/types/window.ts"
-import {clampPosition, WINDOW_MIN_VISIBLE, nextPosition, windowLimits} from "@/features/desktop/utils/position.ts"
+import {clampPosition, WINDOW_MIN_VISIBLE, RESTORE_DRAG_THRESHOLD, nextPosition, windowLimits} from "@/features/desktop/utils/position.ts"
 import {measureArea, measureMinVisibleLeft, measureSize} from "@/features/desktop/utils/measure.ts"
 
 type WindowActions = {
     setPosition: (id: string, position: WindowPosition) => void
     placeNew: (calculatePosition: (id: string, previousPosition: WindowPosition | null) => WindowPosition) => void
     keepInside: (calculatePosition: (id: string, position: WindowPosition) => WindowPosition) => void
+    restore: (id: string) => void
 }
 
 /**
@@ -15,15 +18,20 @@ type WindowActions = {
  * Las reglas de posición están en utils/position.ts.
  *
  * @param windows - Ventanas abiertas (de useWindows).
- * @param actions - `setPosition`, `placeNew` y `keepInside` de useWindows.
- * @returns Refs para conectar en Desktop (capa, barra de tareas, cada ventana y su marco)
- *   y los manejadores del arrastre (`startDrag`, `drag`).
+ * @param actions - `setPosition`, `placeNew`, `keepInside` y `restore` de useWindows.
+ * @returns Refs para conectar en Desktop (capa, barra de tareas, cada ventana y su marco),
+ *   el área disponible (`area`) y los manejadores del arrastre (`startDrag`, `drag`, `startRestoreDrag`).
  */
-export function useWindowPlacement(windows: WindowState[], {setPosition, placeNew, keepInside}: WindowActions) {
+export function useWindowPlacement(windows: WindowState[], {setPosition, placeNew, keepInside, restore}: WindowActions) {
     const layerRef = useRef<HTMLDivElement>(null)
     const taskBarRef = useRef<HTMLDivElement>(null)
     const windowRefs = useRef(new Map<string, HTMLDivElement>())
     const boundsRefs = useRef(new Map<string, HTMLDivElement>())
+    const [area, setArea] = useState<Size>({width: 0, height: 0})
+    const stopRestoreDragRef = useRef<(() => void) | null>(null)
+
+    // Si el escritorio se desmonta en pleno gesto, suelta los listeners de window
+    useEffect(() => () => stopRestoreDragRef.current?.(), [])
 
     function getArea(): Size {
         const layer = layerRef.current
@@ -64,13 +72,30 @@ export function useWindowPlacement(windows: WindowState[], {setPosition, placeNe
         placeNew((id, previousPosition) => nextPosition(previousPosition, getSize(id), area, getMinVisibleLeft(id)))
     }, [windows, placeNew])
 
-    // Si la capa de ventanas cambia de tamaño, devuelve al área las ventanas que quedaron fuera
+    const maximizedKey = windows.filter(windowState => windowState.maximized).map(windowState => windowState.id).join(",")
+    const previousMaximizedRef = useRef<Set<string>>(new Set())
+
+    // Al restaurar una ventana maximizada, su posición guardada pudo quedar fuera si el área cambió mientras tanto
+    useLayoutEffect(() => {
+        const maximizedIds = new Set(maximizedKey ? maximizedKey.split(",") : [])
+        const restoredIds = [...previousMaximizedRef.current].filter(id => !maximizedIds.has(id))
+        previousMaximizedRef.current = maximizedIds
+        if (restoredIds.length === 0) return
+        const currentArea = getArea()
+        keepInside((id, position) => restoredIds.includes(id)
+            ? clampPosition(position, getSize(id), currentArea, getMinVisibleLeft(id))
+            : position)
+    }, [maximizedKey, keepInside])
+
+    // Si la capa de ventanas cambia de tamaño, guarda el área nueva y devuelve al área las ventanas que quedaron fuera
     useEffect(() => {
         const layer = layerRef.current
         if (!layer) return
+        setArea(getArea())
         const observer = new ResizeObserver(() => {
-            const area = getArea()
-            keepInside((id, position) => clampPosition(position, getSize(id), area, getMinVisibleLeft(id)))
+            const currentArea = getArea()
+            setArea(currentArea)
+            keepInside((id, position) => clampPosition(position, getSize(id), currentArea, getMinVisibleLeft(id)))
         })
         observer.observe(layer)
         return () => observer.disconnect()
@@ -93,5 +118,59 @@ export function useWindowPlacement(windows: WindowState[], {setPosition, placeNe
         setPosition(id, clampPosition(position, getSize(id), getArea(), getMinVisibleLeft(id)))
     }
 
-    return {layerRef, taskBarRef, windowRef, boundsRef, startDrag, drag}
+    /**
+     * Arrastrar la barra de título de una ventana maximizada la restaura y la lleva con el puntero.
+     * Hasta que el puntero se mueve RESTORE_DRAG_THRESHOLD px no pasa nada, para no romper clic ni doble clic.
+     * El puntero queda sobre la barra en la misma proporción horizontal que tenía.
+     */
+    function startRestoreDrag(id: string, event: ReactPointerEvent) {
+        const target = event.target
+        if (event.button !== 0 || !(target instanceof Element)) return
+        const titleBar = target.closest(".window-title-bar")
+        if (!titleBar || target.closest(".window-controls")) return
+
+        const barRect = titleBar.getBoundingClientRect()
+        const startX = event.clientX
+        const startY = event.clientY
+        const grabRatio = clamp((startX - barRect.left) / barRect.width, 0, 1)
+        const grabOffsetY = startY - barRect.top
+        let restored = false
+
+        function follow(moveEvent: PointerEvent) {
+            const layerRect = layerRef.current?.getBoundingClientRect()
+            if (!layerRect) return
+            const {width} = getSize(id)
+            drag(id, {
+                x: Math.round(moveEvent.clientX - layerRect.left - grabRatio * width),
+                y: Math.round(moveEvent.clientY - layerRect.top - grabOffsetY),
+            })
+        }
+
+        function handleMove(moveEvent: PointerEvent) {
+            if (!restored) {
+                const distance = Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY)
+                if (distance < RESTORE_DRAG_THRESHOLD) return
+                restored = true
+                // flushSync: el DOM ya tiene el tamaño restaurado al medirlo, y no hay un cuadro pintado en medio
+                flushSync(() => restore(id))
+                flushSync(() => follow(moveEvent))
+                return
+            }
+            follow(moveEvent)
+        }
+
+        function stop() {
+            window.removeEventListener("pointermove", handleMove)
+            window.removeEventListener("pointerup", stop)
+            window.removeEventListener("pointercancel", stop)
+            stopRestoreDragRef.current = null
+        }
+
+        window.addEventListener("pointermove", handleMove)
+        window.addEventListener("pointerup", stop)
+        window.addEventListener("pointercancel", stop)
+        stopRestoreDragRef.current = stop
+    }
+
+    return {layerRef, taskBarRef, windowRef, boundsRef, area, startDrag, drag, startRestoreDrag}
 }

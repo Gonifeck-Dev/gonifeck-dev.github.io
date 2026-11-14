@@ -10,6 +10,8 @@ export type WindowState = {
     /** Orden de apilado: la de mayor valor queda encima. */
     z: number
     minimized: boolean
+    /** Llena el área de trabajo. `position` sigue guardando dónde estaba, para restaurarla. */
+    maximized: boolean
     /** Esquina superior izquierda; null hasta que se mide y se ubica. */
     position: WindowPosition | null
 }

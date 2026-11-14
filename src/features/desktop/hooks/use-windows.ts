@@ -13,7 +13,7 @@ export function useWindows(apps: AppData[]) {
     const [windows, setWindows] = useState<WindowState[]>(() =>
         apps
             .filter(app => app.openAtStart)
-            .map((app, index) => ({id: app.id, z: index + 1, minimized: false, position: null}))
+            .map((app, index) => ({id: app.id, z: index + 1, minimized: false, maximized: false, position: null}))
     )
     const [activeId, setActiveId] = useState<string | null>(() =>
         apps.find(app => app.openAtStart)?.id ?? null
@@ -50,6 +50,20 @@ export function useWindows(apps: AppData[]) {
         setActiveId(previousActiveId => previousActiveId === id ? null : previousActiveId)
     }
 
+    /** Alterna entre maximizada y tamaño normal. No toca la posición guardada: al restaurar, la ventana vuelve a ella. */
+    function toggleMaximize(id: string) {
+        setWindows(previousWindows => previousWindows.map(windowState =>
+            windowState.id === id ? {...windowState, maximized: !windowState.maximized} : windowState
+        ))
+    }
+
+    /** Saca la ventana de maximizada. No toca la posición guardada. */
+    function restore(id: string) {
+        setWindows(previousWindows => previousWindows.map(windowState =>
+            windowState.id === id ? {...windowState, maximized: false} : windowState
+        ))
+    }
+
     function setPosition(id: string, position: WindowPosition) {
         setWindows(previousWindows => previousWindows.map(windowState =>
             windowState.id === id ? {...windowState, position} : windowState
@@ -77,14 +91,15 @@ export function useWindows(apps: AppData[]) {
     }, [])
 
     /**
-     * Recalcula la posición de todas las ventanas ya ubicadas (p. ej. al cambiar el tamaño del área).
+     * Recalcula la posición de todas las ventanas ya ubicadas (p. ej. al cambiar el tamaño del área),
+     * salvo las maximizadas: ocupan todo el área y conservan su posición guardada.
      * Si ninguna cambia, devuelve el mismo estado para no redibujar.
      */
     const keepInside = useCallback((calculatePosition: (id: string, position: WindowPosition) => WindowPosition) => {
         setWindows(previousWindows => {
             let anyMoved = false
             const updatedWindows = previousWindows.map(windowState => {
-                if (!windowState.position) return windowState
+                if (!windowState.position || windowState.maximized) return windowState
                 const newPosition = calculatePosition(windowState.id, windowState.position)
                 const isSamePosition = newPosition.x === windowState.position.x && newPosition.y === windowState.position.y
                 if (isSamePosition) return windowState
@@ -95,5 +110,5 @@ export function useWindows(apps: AppData[]) {
         })
     }, [])
 
-    return {windows, activeId, activate, deactivate, minimize, close, setPosition, placeNew, keepInside}
+    return {windows, activeId, activate, deactivate, minimize, toggleMaximize, restore, close, setPosition, placeNew, keepInside}
 }

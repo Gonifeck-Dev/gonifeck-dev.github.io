@@ -8,6 +8,8 @@ import type {Size, WindowPosition} from "@/features/desktop/types/window.ts"
 export const WINDOW_MIN_VISIBLE = 80
 /** Píxeles que se desplaza cada ventana nueva respecto de la anterior. */
 export const NEW_WINDOW_DISPLACEMENT = 24
+/** Píxeles que debe moverse el puntero sobre la barra de una ventana maximizada para que se restaure. */
+export const RESTORE_DRAG_THRESHOLD = 4
 
 /**
  * Límites de la esquina superior izquierda de una ventana, en px.

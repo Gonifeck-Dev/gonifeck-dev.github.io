@@ -8,6 +8,8 @@ type ButtonProps = {
     emphasis?: Emphasis
     pressed?: boolean
     label?: string
+    /** Texto para lectores de pantalla cuando el label no describe la acción (p. ej. un símbolo como "□"). */
+    ariaLabel?: string
     icon?: string
     action?: () => void
     href?: string
@@ -27,7 +29,7 @@ const emphasisClasses: Record<Emphasis, string> = {
     secondary: "button-secondary",
 }
 
-function Button({variant, emphasis, pressed, label, icon, action, href, newTab, download}: ButtonProps) {
+function Button({variant, emphasis, pressed, label, ariaLabel, icon, action, href, newTab, download}: ButtonProps) {
     const className =
         variantClasses[variant] +
         (emphasis ? " " + emphasisClasses[emphasis] : "") +
@@ -35,7 +37,7 @@ function Button({variant, emphasis, pressed, label, icon, action, href, newTab, 
 
     if (href) {
         return (
-            <a className={className} href={href}
+            <a className={className} href={href} aria-label={ariaLabel}
                target={newTab ? "_blank" : undefined}
                rel={newTab ? "noopener noreferrer" : undefined}
                download={download || undefined}>
@@ -46,7 +48,7 @@ function Button({variant, emphasis, pressed, label, icon, action, href, newTab, 
     }
 
     return (
-        <button className={className} onClick={action}>
+        <button className={className} onClick={action} aria-label={ariaLabel}>
             {icon && <img src={icon} alt=""/>}
             {label}
         </button>
