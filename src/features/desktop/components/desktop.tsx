@@ -9,7 +9,7 @@ import AppWindow from "@/components/app-window/app-window.tsx"
 import type {AppData} from "@/features/desktop/types/app.ts"
 import {useWindows} from "@/features/desktop/hooks/use-windows.ts"
 import {useWindowPlacement} from "@/features/desktop/hooks/use-window-placement.ts"
-import {useIsMobile} from "@/features/desktop/hooks/use-is-mobile.ts"
+import {useIsMobile, useStartMaximized} from "@/features/desktop/hooks/use-is-mobile.ts"
 
 type DesktopProps = {
     /** Apps que el escritorio puede mostrar como ventanas. */
@@ -21,6 +21,7 @@ type DesktopProps = {
  * El estado vive en useWindows y la medición del DOM en useWindowPlacement.
  */
 function Desktop({apps}: DesktopProps) {
+    const startMaximized = useStartMaximized()
     const {
         windows,
         activeId,
@@ -34,7 +35,7 @@ function Desktop({apps}: DesktopProps) {
         setPosition,
         placeNew,
         keepInside
-    } = useWindows(apps)
+    } = useWindows(apps, startMaximized)
     const {layerRef, taskBarRef, windowRef, boundsRef, area, startDrag, drag, startRestoreDrag} =
         useWindowPlacement(windows, {setPosition, placeNew, keepInside, restore})
     const [selectedIconId, setSelectedIconId] = useState<string | null>(null)

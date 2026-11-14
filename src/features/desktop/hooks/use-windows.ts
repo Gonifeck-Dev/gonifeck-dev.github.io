@@ -20,13 +20,14 @@ function bringToFront(windows: WindowState[], id: string): WindowState[] {
  * llegan calculadas desde useWindowPlacement.
  *
  * @param apps - Catálogo de apps. Al cargar se abren las que tienen `openAtStart`, en su orden.
+ * @param startMaximized - Si es `true`, las ventanas que se creen (al cargar o con `open`) nacen maximizadas. No cambia las ya abiertas.
  * @returns `windows` y `activeId` (null si ninguna está activa), y las acciones para cambiarlos.
  */
-export function useWindows(apps: AppData[]) {
+export function useWindows(apps: AppData[], startMaximized = false) {
     const [windows, setWindows] = useState<WindowState[]>(() =>
         apps
             .filter(app => app.openAtStart)
-            .map((app, index) => ({id: app.id, z: index + 1, minimized: false, maximized: false, position: null}))
+            .map((app, index) => ({id: app.id, z: index + 1, minimized: false, maximized: startMaximized, position: null}))
     )
     const [activeId, setActiveId] = useState<string | null>(() =>
         apps.find(app => app.openAtStart)?.id ?? null
@@ -45,7 +46,7 @@ export function useWindows(apps: AppData[]) {
     function open(id: string) {
         setWindows(previousWindows => {
             if (previousWindows.some(windowState => windowState.id === id)) return bringToFront(previousWindows, id)
-            return [...previousWindows, {id, z: nextZ(previousWindows), minimized: false, maximized: false, position: null}]
+            return [...previousWindows, {id, z: nextZ(previousWindows), minimized: false, maximized: startMaximized, position: null}]
         })
         setActiveId(id)
     }

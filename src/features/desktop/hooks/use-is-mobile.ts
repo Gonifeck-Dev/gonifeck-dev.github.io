@@ -6,14 +6,26 @@ import {useSyncExternalStore} from "react"
  */
 export const MOBILE_QUERY = "(max-width: 767px), (max-height: 500px) and (pointer: coarse)"
 
-function subscribe(onChange: () => void) {
-    const mediaQuery = window.matchMedia(MOBILE_QUERY)
-    mediaQuery.addEventListener("change", onChange)
-    return () => mediaQuery.removeEventListener("change", onChange)
+/** Orientación apaisada. Solo tiene sentido dentro de móvil: nunca se usa sola. */
+export const LANDSCAPE_QUERY = "(orientation: landscape)"
+
+function subscribeTo(query: string) {
+    return (onChange: () => void) => {
+        const mediaQuery = window.matchMedia(query)
+        mediaQuery.addEventListener("change", onChange)
+        return () => mediaQuery.removeEventListener("change", onChange)
+    }
 }
 
-function getSnapshot() {
+const subscribeMobile = subscribeTo(MOBILE_QUERY)
+const subscribeLandscape = subscribeTo(LANDSCAPE_QUERY)
+
+function getMobileSnapshot() {
     return window.matchMedia(MOBILE_QUERY).matches
+}
+
+function getLandscapeSnapshot() {
+    return window.matchMedia(LANDSCAPE_QUERY).matches
 }
 
 /**
@@ -22,5 +34,16 @@ function getSnapshot() {
  * @returns `true` si se cumple {@link MOBILE_QUERY}.
  */
 export function useIsMobile(): boolean {
-    return useSyncExternalStore(subscribe, getSnapshot, () => false)
+    return useSyncExternalStore(subscribeMobile, getMobileSnapshot, () => false)
+}
+
+/**
+ * Dice si las ventanas nuevas deben nacer maximizadas: móvil y en horizontal.
+ *
+ * @returns `true` si se cumplen {@link MOBILE_QUERY} y {@link LANDSCAPE_QUERY}.
+ */
+export function useStartMaximized(): boolean {
+    const isMobile = useIsMobile()
+    const isLandscape = useSyncExternalStore(subscribeLandscape, getLandscapeSnapshot, () => false)
+    return isMobile && isLandscape
 }
