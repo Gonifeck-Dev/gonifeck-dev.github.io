@@ -1,4 +1,4 @@
-import type {KeyboardEvent} from "react"
+import type {KeyboardEvent, MouseEvent} from "react"
 import "./desktop-icon.css"
 
 type DesktopIconProps = {
@@ -12,7 +12,7 @@ type DesktopIconProps = {
     onSelect: () => void
     /** Foco (p. ej. con Tab): selecciona el ícono sin tocar la ventana activa. */
     onFocus: () => void
-    /** Doble clic o Enter: abre la app. */
+    /** Doble clic, un toque en pantalla táctil o Enter: abre la app. */
     onOpen: () => void
 }
 
@@ -21,6 +21,14 @@ type DesktopIconProps = {
  * El foco también lo selecciona; Enter lo abre.
  */
 function DesktopIcon({label, icon, selected, onSelect, onFocus, onOpen}: DesktopIconProps) {
+    function handleClick(event: MouseEvent<HTMLButtonElement>) {
+        if ((event.nativeEvent as PointerEvent).pointerType === "touch") {
+            onOpen()
+            return
+        }
+        onSelect()
+    }
+
     function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
         if (event.key !== "Enter") return
         event.preventDefault()
@@ -31,7 +39,7 @@ function DesktopIcon({label, icon, selected, onSelect, onFocus, onOpen}: Desktop
         <button type="button"
                 className={"desktop-icon" + (selected ? " desktop-icon-selected" : "")}
                 aria-pressed={selected}
-                onClick={onSelect}
+                onClick={handleClick}
                 onFocus={onFocus}
                 onDoubleClick={onOpen}
                 onKeyDown={handleKeyDown}>
