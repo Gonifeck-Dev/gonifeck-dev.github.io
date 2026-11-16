@@ -3,6 +3,7 @@ import type {Preview} from '@storybook/react-vite'
 import {withThemeByDataAttribute} from '@storybook/addon-themes'
 import {themes} from 'storybook/theming'
 import '../src/index.css'
+import '../src/i18n/i18n.ts'
 
 const preview: Preview = {
     parameters: {

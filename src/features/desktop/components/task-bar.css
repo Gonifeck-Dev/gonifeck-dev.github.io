@@ -22,7 +22,7 @@
         border-left: 1px solid var(--chrome-shadow);
         border-right: 1px solid var(--chrome-highlight);
         align-self: stretch;
-        margin: 5px;
+        margin: 4px;
     }
 
     .taskbar-task {
@@ -32,8 +32,22 @@
     }
 
     .taskbar-tray {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        line-height: 20px;
         box-shadow: var(--bevel-sunken);
-        padding: 4px;
+        padding: 4px 8px 4px 8px;
+    }
+
+    .taskbar-lang {
+        background: none;
+        border: 0;
+        padding: 0;
+        margin: 0;
+        font: inherit;
+        color: inherit;
+        cursor: default;
     }
 
     :root[data-mobile] .taskbar {
@@ -68,5 +82,10 @@
 
     :root[data-mobile] .taskbar-tray {
         flex: none;
+    }
+
+    :root[data-mobile] .taskbar-lang {
+        min-width: var(--touch-target);
+        min-height: var(--touch-target);
     }
 }

@@ -1,6 +1,7 @@
 import "./app-window.css"
 import Button from "@/components/button/button.tsx"
 import type {ReactNode} from "react"
+import {useTranslation} from "react-i18next"
 
 export type MenuData = {
     title: string,
@@ -30,6 +31,7 @@ type AppWindowProps = {
 }
 
 function AppWindow({title, icon, menus, status, field, children, onClose, onMinimize, maximized, onMaximize}: AppWindowProps) {
+    const {t} = useTranslation()
     return (
         <div className={maximized ? "window window-maximized" : "window"}>
             <div className="window-title-bar" onDoubleClick={onMaximize}>
@@ -39,9 +41,9 @@ function AppWindow({title, icon, menus, status, field, children, onClose, onMini
                 </span>
 
                 <div className="window-controls" onDoubleClick={event => event.stopPropagation()}>
-                    <Button variant="small" action={onMinimize} label="_" ariaLabel="Minimizar"/>
-                    <Button variant="small" action={onMaximize} label={maximized ? "❐" : "□"} ariaLabel={maximized ? "Restaurar" : "Maximizar"}/>
-                    <Button variant="small" action={onClose} label="X" ariaLabel="Cerrar"/>
+                    <Button variant="small" action={onMinimize} label="_" ariaLabel={t("minimize")}/>
+                    <Button variant="small" action={onMaximize} label={maximized ? "❐" : "□"} ariaLabel={maximized ? t("restore") : t("maximize")}/>
+                    <Button variant="small" action={onClose} label="X" ariaLabel={t("close")}/>
                 </div>
             </div>
 

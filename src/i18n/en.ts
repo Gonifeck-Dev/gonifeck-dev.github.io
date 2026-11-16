@@ -1,0 +1,27 @@
+import type {es} from "@/i18n/es.ts"
+
+export const en: Record<keyof typeof es, string> = {
+    "start": "Start",
+    "startMenu": "Start menu",
+    "restart": "Restart",
+    "minimize": "Minimize",
+    "maximize": "Maximize",
+    "restore": "Restore",
+    "close": "Close",
+    "app.about.title": "MS-DOS Prompt",
+    "menu.file": "File",
+    "menu.edit": "Edit",
+    "menu.view": "View",
+    "menu.help": "Help",
+    "status.text": "Ready · Available for work",
+    "status.easterEggs": "Secrets: 0/5",
+    "about.subtitle": "aka «Gonifeck»",
+    "about.role": "Front-end and Back-end Developer",
+    "about.text": "I build interfaces and the backend that holds them up, with React, TypeScript and PostgreSQL. I chose this design to give it personality and warmth, and also to try something different: taking the best of the old web and building it with today's tools. I feel the same about games that dare to break the rules: I think the best thing one can do is show what one loves.",
+    "about.downloadCv": "Download CV",
+    "about.viewProjects": "View Projects",
+    "about.linkedin": "LinkedIn",
+    "about.linkedinAria": "LinkedIn (opens in a new tab)",
+    "about.contact": "Contact",
+    "language.switchTo": "Switch to Spanish",
+}

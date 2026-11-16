@@ -1,5 +1,6 @@
 import {useEffect, useRef, type KeyboardEvent} from "react"
 import "./start-menu.css"
+import {useTranslation} from "react-i18next"
 import type {AppData} from "@/features/desktop/types/app.ts"
 
 type StartMenuProps = {
@@ -21,6 +22,7 @@ type StartMenuProps = {
  * Quien lo usa lo posiciona (lo hace `.taskbar-start`) y decide cuándo desmontarlo.
  */
 function StartMenu({id, apps, onSelect, onRestart, onClose}: StartMenuProps) {
+    const {t} = useTranslation()
     const menuRef = useRef<HTMLElement>(null)
 
     useEffect(() => {
@@ -47,7 +49,7 @@ function StartMenu({id, apps, onSelect, onRestart, onClose}: StartMenuProps) {
     }
 
     return (
-        <nav id={id} ref={menuRef} className="start-menu" aria-label="Menú Inicio" tabIndex={-1}
+        <nav id={id} ref={menuRef} className="start-menu" aria-label={t("startMenu")} tabIndex={-1}
              onKeyDown={handleKeyDown}>
             <div className="start-menu-brand" aria-hidden="true">
                 <span className="start-menu-brand-name">Gonifeck</span>
@@ -72,7 +74,7 @@ function StartMenu({id, apps, onSelect, onRestart, onClose}: StartMenuProps) {
                         <li>
                             <button type="button" className="start-menu-item" onClick={onRestart}>
                                 <span className="start-menu-icon start-menu-icon-fallback" aria-hidden="true">R</span>
-                                <span className="start-menu-label">Reiniciar</span>
+                                <span className="start-menu-label">{t("restart")}</span>
                             </button>
                         </li>
                     </>
