@@ -1,0 +1,55 @@
+@layer components {
+    /* Si cambian estos tiempos, ajusta también las constantes de use-boot.ts. */
+    :root[data-boot="running"] #boot p {
+        animation: boot-logo-in 300ms ease-out 350ms backwards;
+    }
+
+    :root[data-boot="running"][data-boot-run="restart"] #boot p {
+        animation-delay: 0s;
+    }
+
+    :root:is([data-boot="leaving"], [data-boot="done"], [data-boot="closing"]) #boot p {
+        opacity: 0;
+    }
+
+    :root[data-boot="leaving"] #boot p {
+        animation: boot-logo-out 550ms ease-in;
+    }
+
+    @keyframes boot-logo-in {
+        from {
+            opacity: 0;
+        }
+    }
+
+    @keyframes boot-logo-out {
+        from {
+            opacity: 1;
+        }
+    }
+
+    :root[data-boot="done"] #boot {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: opacity 500ms, visibility 0s 500ms;
+    }
+
+    :root[data-boot="closing"] #boot {
+        transition: opacity 500ms;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        :root[data-boot="running"] #boot p {
+            animation-duration: 1ms;
+        }
+
+        :root[data-boot="leaving"] #boot p {
+            animation: none;
+        }
+
+        :root:is([data-boot="done"], [data-boot="closing"]) #boot {
+            transition: none;
+        }
+    }
+}

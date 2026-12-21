@@ -1,4 +1,4 @@
-import {Fragment, useEffect, useRef, useState, type CSSProperties, type PointerEvent} from "react"
+import {Fragment, useState, type CSSProperties, type PointerEvent} from "react"
 import {Rnd} from "react-rnd"
 import "./desktop.css"
 import LightBeam from "@/features/desktop/components/light-beam.tsx"
@@ -11,9 +11,6 @@ import {useWindows} from "@/features/desktop/hooks/use-windows.ts"
 import {useWindowPlacement} from "@/features/desktop/hooks/use-window-placement.ts"
 import {useCanResize, useIsMobile, useStartMaximized} from "@/features/desktop/hooks/use-is-mobile.ts"
 import {minWindowSize} from "@/features/desktop/utils/position.ts"
-
-/** Ms que dura la pantalla apagada al reiniciar. */
-const RESTART_DELAY_MS = 400
 
 /** Bordes y esquinas que redimensionan. */
 const RESIZE_ENABLED = {
@@ -39,14 +36,16 @@ const RESIZE_HANDLE_COMPONENT = {bottomRight: <span className="window-grip" aria
 type DesktopProps = {
     /** Apps que el escritorio puede mostrar como ventanas. */
     apps: AppData[]
+    /** Se eligió Reiniciar. Quien lo recibe llama a `reset` (borra lo guardado) cuando el escritorio ya no se ve. */
+    onRestart: (reset: () => void) => void
 }
 
 /**
  * Escritorio: fondo, ventanas arrastrables y barra de tareas.
  * Las ventanas se redimensionan por bordes y esquinas (solo escritorio; guardan su tamaño al soltar).
- * El estado vive en useWindows y la medición del DOM en useWindowPlacement. Si la sesión pasó por móvil, no guarda hasta recargar. Reiniciar (menú Inicio) borra lo guardado y vuelve al estado inicial.
+ * El estado vive en useWindows y la medición del DOM en useWindowPlacement. Si la sesión pasó por móvil, no guarda hasta recargar. Reiniciar (menú Inicio) avisa con `onRestart`; quien lo usa borra lo guardado con `reset` y lo vuelve a montar.
  */
-function Desktop({apps}: DesktopProps) {
+function Desktop({apps, onRestart}: DesktopProps) {
     const isMobile = useIsMobile()
     const canResize = useCanResize()
     const [wasMobile, setWasMobile] = useState(isMobile)
@@ -71,24 +70,6 @@ function Desktop({apps}: DesktopProps) {
     const {layerRef, taskBarRef, windowRef, boundsRef, area, startDrag, drag, startResize, resizeStop, startRestoreDrag} =
         useWindowPlacement(windows, {setPosition, setGeometry, placeNew, keepInside, restore}, isMobile)
     const [selectedIconId, setSelectedIconId] = useState<string | null>(null)
-    const [restarting, setRestarting] = useState(false)
-    const restartTimerRef = useRef<number | undefined>(undefined)
-
-    useEffect(() => () => window.clearTimeout(restartTimerRef.current), [])
-
-    function restart() {
-        if (restarting) return
-        setSelectedIconId(null)
-        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-            reset()
-            return
-        }
-        setRestarting(true)
-        restartTimerRef.current = window.setTimeout(() => {
-            reset()
-            setRestarting(false)
-        }, RESTART_DELAY_MS)
-    }
     // En móvil solo se ve la ventana de mayor z que no esté minimizada; las demás siguen montadas y ocultas
     const visibleId = windows
         .filter(windowState => !windowState.minimized)
@@ -128,7 +109,7 @@ function Desktop({apps}: DesktopProps) {
     const currentId = isMobile ? (visibleId ?? null) : activeId
 
     return (
-        <div className="desktop" data-restarting={restarting || undefined}>
+        <div className="desktop">
             <div className="desktop-wall" aria-hidden="true"/>
             <LightBeam/>
             <div className="desktop-windows" onPointerDown={handleBackgroundPointerDown} ref={layerRef} style={areaStyle}>
@@ -206,7 +187,7 @@ function Desktop({apps}: DesktopProps) {
                     )
                 })}
             </div>
-            <TaskBar ref={taskBarRef} apps={apps} onOpenApp={open} onRestart={restart}>
+            <TaskBar ref={taskBarRef} apps={apps} onOpenApp={open} onRestart={() => onRestart(reset)}>
                 {windows.map(({id}) => (
                     <Button key={id} variant="normal"
                             label={getApp(id)?.title}

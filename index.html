@@ -1,16 +1,31 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-boot="running">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
     <script>
       if (window.matchMedia("(prefers-color-scheme: light)").matches) {
         document.documentElement.dataset.theme = "day";
       }
     </script>
     <title>Gonifeck-DEV</title>
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/pixelify-sans/files/pixelify-sans-latin-400-normal.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/jersey-10/files/jersey-10-latin-400-normal.woff2" />
+    <style>
+      html[data-boot="running"] { background: #000; }
+      html[data-boot="running"][data-theme="day"] { background: #fff; }
+      #boot { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; background: #000; color: #fff; }
+      [data-theme="day"] #boot { background: #fff; color: #000; }
+      #boot p { margin: 0; font: 700 clamp(28px, 8vw, 96px)/1.2 monospace; text-shadow: 0 0 0.4em rgb(255 255 255 / 0.5), 0 0 1.5em rgb(255 255 255 / 0.5); }
+      [data-theme="day"] #boot p { text-shadow: 0 0.06em 0.12em rgb(0 0 0 / 0.3), 0 0.2em 0.6em rgb(0 0 0 / 0.25); }
+    </style>
   </head>
   <body>
+    <!-- Pantalla de arranque. Lógica y salida: src/features/boot/. El logo es texto con una fuente del sistema: no descarga nada. -->
+    <div id="boot">
+      <p>Gonifeck DEV</p>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

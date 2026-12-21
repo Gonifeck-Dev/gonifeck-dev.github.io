@@ -7,6 +7,11 @@
     --desktop-inset: var(--crt-frame);
 }
 
+:root[data-fonts="fallback"] {
+    --font-ui: monospace;
+    --font-display: monospace;
+}
+
 :root[data-mobile] {
     --crt-frame: 0px;
     --crt-radius: 0px;

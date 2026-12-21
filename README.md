@@ -25,6 +25,9 @@ El sitio es un escritorio que se comporta como un sistema operativo:
 - **Escritorio y menú Inicio:** los íconos y el menú Inicio abren las aplicaciones. Ambos se pueden usar con teclado.
 - **Memoria:** las ventanas recuerdan su posición y tamaño entre visitas. **Inicio → Reiniciar** deja el escritorio como
   al principio.
+- **Arranque:** una pantalla con el logo espera a que carguen las fuentes, para que el escritorio aparezca ya con su
+  tamaño final.
+- **Idiomas:** español e inglés. Usa el idioma del navegador y se puede cambiar desde la barra de tareas.
 - **Celular:** bajo 768 px de ancho (o en un teléfono acostado) cambia a una interfaz táctil: una ventana a la vez,
   botones de 44 px y el menú Inicio como cajón.
 
