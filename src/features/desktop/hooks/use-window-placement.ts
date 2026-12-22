@@ -1,9 +1,10 @@
 import {useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent} from "react"
 import {flushSync} from "react-dom"
+import {useTranslation} from "react-i18next"
 import {clamp} from "@/features/desktop/utils/clamp.ts"
 import type {Size, WindowPosition, WindowState} from "@/features/desktop/types/window.ts"
 import {clampPosition, clampSize, WINDOW_MIN_VISIBLE, RESTORE_DRAG_THRESHOLD, nextPosition, windowLimits} from "@/features/desktop/utils/position.ts"
-import {measureArea, measureMinVisibleLeft, measureSize} from "@/features/desktop/utils/measure.ts"
+import {measureArea, measureHiddenHeight, measureMinVisibleLeft, measureSize} from "@/features/desktop/utils/measure.ts"
 
 type WindowActions = {
     setPosition: (id: string, position: WindowPosition) => void
@@ -31,6 +32,8 @@ export function useWindowPlacement(windows: WindowState[], {setPosition, setGeom
     const windowRefs = useRef(new Map<string, HTMLDivElement>())
     const boundsRefs = useRef(new Map<string, HTMLDivElement>())
     const [area, setArea] = useState<Size>({width: 0, height: 0})
+    const {i18n} = useTranslation()
+    const fittingIdsRef = useRef<string[]>([])
     const stopRestoreDragRef = useRef<(() => void) | null>(null)
 
     // Si el escritorio se desmonta en pleno gesto, suelta los listeners de window
@@ -153,6 +156,34 @@ export function useWindowPlacement(windows: WindowState[], {setPosition, setGeom
         const roundedPosition = {x: Math.round(position.x), y: Math.round(position.y)}
         setGeometry(id, fittedSize, clampPosition(roundedPosition, fittedSize, currentArea, getMinVisibleLeft(id)))
     }
+
+    // Antes de cambiar el idioma, anota qué ventanas muestran todo su contenido: el DOM aún tiene el texto anterior
+    useEffect(() => {
+        function rememberFitting() {
+            fittingIdsRef.current = [...windowRefs.current]
+                .filter(([, windowNode]) => measureHiddenHeight(windowNode) === 0)
+                .map(([id]) => id)
+        }
+        i18n.on("languageChanging", rememberFitting)
+        return () => i18n.off("languageChanging", rememberFitting)
+    }, [i18n])
+
+    // Con el texto nuevo ya dibujado, crecen las ventanas redimensionadas que dejaron de mostrarlo todo; si no caben hacia abajo, suben lo justo. Sin dependencias: solo actúa si hay ventanas anotadas
+    useLayoutEffect(() => {
+        const fittingIds = fittingIdsRef.current
+        if (fittingIds.length === 0) return
+        fittingIdsRef.current = []
+        if (isMobile) return
+        const areaHeight = getArea().height
+        for (const {id, size, position, maximized} of windows) {
+            const windowNode = windowRefs.current.get(id)
+            if (!windowNode || !size || !position || maximized || !fittingIds.includes(id)) continue
+            const hiddenHeight = measureHiddenHeight(windowNode)
+            if (hiddenHeight === 0) continue
+            const height = Math.min(size.height + hiddenHeight, Math.floor(areaHeight))
+            resizeStop(id, {width: size.width, height}, {x: position.x, y: Math.min(position.y, Math.max(0, areaHeight - height))})
+        }
+    })
 
     /**
      * Arrastrar la barra de título de una ventana maximizada la restaura y la lleva con el puntero.

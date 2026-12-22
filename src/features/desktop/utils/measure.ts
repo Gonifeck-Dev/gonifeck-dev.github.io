@@ -24,3 +24,15 @@ export function measureMinVisibleLeft(windowNode: HTMLElement): number {
     const controls = windowNode.querySelector<HTMLElement>(".window-controls")
     return (controls?.offsetWidth ?? 0) + WINDOW_MIN_VISIBLE
 }
+
+/** Píxeles de contenido que no se ven sin hacer scroll vertical en la ventana; 0 si cabe todo. */
+export function measureHiddenHeight(windowNode: HTMLElement): number {
+    const content = windowNode.querySelector<HTMLElement>(".window-content")
+    if (!content) return 0
+    // Sin barra de scroll al medir: su ancho corta el texto antes y el alto saldría mayor
+    const previousOverflow = content.style.overflow
+    content.style.overflow = "hidden"
+    const hiddenHeight = content.scrollHeight - content.clientHeight
+    content.style.overflow = previousOverflow
+    return hiddenHeight
+}
