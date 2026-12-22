@@ -147,6 +147,9 @@ export function useWindowPlacement(windows: WindowState[], {setPosition, setGeom
         boundsBox.style.top = "0px"
         boundsBox.style.width = `${width}px`
         boundsBox.style.height = `${height}px`
+        // Sin tamaño guardado la ventana mide lo que su contenido y no sigue al marco que se arrastra: se fija antes de empezar
+        const windowState = windows.find(candidate => candidate.id === id)
+        if (windowState?.position && !windowState.size) setGeometry(id, clampSize(getSize(id), getArea()), windowState.position)
     }
 
     /** Al soltar: guarda tamaño y posición una sola vez, ajustados al mínimo y al área. */
